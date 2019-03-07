@@ -1,31 +1,45 @@
 
-% Time-series analysis locked to tactile stimulation
-%%
-% eeglab
+% Deconvoultion analysis of spectral data locked to tactile stimulation,
+% image appearance and saccades
+
+% besides the code available at osf, to run the followin script is 
+% necessary to have toolboxes fieldtrip (http://www.fieldtriptoolbox.org),
+% egglab (https://sccn.ucsd.edu/eeglab/index.php) and unfold (https://www.unfoldtoolbox.org)
+% the following toolboxes versions were used: eeglab13_5_4b, fieldtrip 
+% version 20160501
+% and additional code from: https://github.com/jpossandon/eeg_eyetracking.git
+
+% To run analysis to recreate paper figures, run #1-2
+% to rerun analysis is necessary to have subject original eye-tracking and eeg files, data cleaning, and ICA files,
+% which are available upon request to jose.ossandon@uni-hamburg.de
+%%  #1
 clear
 E283_params                                 % basic experimental parameters               % 
-p.analysisname  = 'deconvTFCI';
-%model           = 'IM_STcsi';
-model           = 'IM_STcsi_SdxyCI';
-%
-% subject configuration and data
- 
+p.analysisname  = 'deconvTFCI';             % alternatively 'deconvTFmirr'
+
+model           = 'IM_STcsi_SdxyCI';        % alternatively ''IM_STcsi_Sdxy''
+
+% paths
+% only a mac or pc path is necessary, change accordingly
+pathexperimentMAC  = '/Users/jossando/trabajo/E283/';   %mac
+pathexperiment     = '/Users/jpo/trabajo/E283/';        %pc
 if ismac 
-run('/Users/jossando/trabajo/matlab/unfold/init_unfold.m')        
+    run('/Users/jossando/trabajo/matlab/unfold/init_unfold.m')  %mac       
 else
-run('/Users/jpo/trabajo/matlab/unfold/init_unfold.m')   
+    run('/Users/jpo/trabajo/matlab/unfold/init_unfold.m')    %??
 end    
-%%
+%%  #2
+
 for tk = p.subj
     tk
 %  for tk = p.subj;
 % tk = str2num(getenv('SGE_TASK_ID'));
     if ismac    
         cfg_eeg             = eeg_etParams_E283('sujid',sprintf('s%02dvs',tk),...
-            'expfolder','/Users/jossando/trabajo/E283/'); % this is just to being able to do analysis at work and with my laptop
+            'expfolder',pathexperimentMAC); % this is just to being able to do analysis at work and with my laptop
     else
         cfg_eeg             = eeg_etParams_E283('sujid',sprintf('s%02dvs',tk),...
-            'expfolder','/Users/jpo/trabajo/E283/');
+            'expfolder',pathexperiment);
     end
     
     filename                = sprintf('s%02dvs',tk);
@@ -174,12 +188,12 @@ for tk = p.subj
       save(fullfile(cfg_eeg.eeganalysisfolder,cfg_eeg.analysisname,model,'glm',[cfg_eeg.sujid,'_',model]),'unfold')
       clear unfold
 end 
-%%
+%%  #3
 % %2nd level analysis
  if ismac    
-        cfg_eeg             = eeg_etParams_E283('expfolder','/Users/jossando/trabajo/E283/','analysisname', p.analysisname); % this is just to being able to do analysis at work and with my laptop
+        cfg_eeg             = eeg_etParams_E283('expfolder',pathexperimentMAC,'analysisname', p.analysisname); % this is just to being able to do analysis at work and with my laptop
     else
-        cfg_eeg             = eeg_etParams_E283('expfolder','/Users/jpo/trabajo/E283/','analysisname',p.analysisname);
+        cfg_eeg             = eeg_etParams_E283('expfolder',pathexperiment,'analysisname',p.analysisname);
  end
     
 freqbands       = {'alfa','beta'};
@@ -215,11 +229,7 @@ for fb = 1%:2%:length(freqbands)
         if ~isempty(bslcor) 
             stimB       = cat(4,stimB,permute(unfold.beta-...
             repmat(mean(unfold.beta(:,find(unfold.times>bslcor(1) & unfold.times<bslcor(2)),:),2),1,size(unfold.beta,2),1),[1,3,2]));
-        %  stimB       = cat(4,stimB,permute(unfold.(freqbands{fb}).beta./...
-         %   repmat(mean(unfold.(freqbands{fb}).beta(:,find(unfold.(freqbands{fb}).times>bslcor(1) & ...
-          %      unfold.(freqbands{fb}).times<bslcor(2)),:),2),1,size(unfold.(freqbands{fb}).beta,2),1),[1,3,2]));
-        % FALTA aQUI      
-            if ~isempty(ufpredict)
+              if ~isempty(ufpredict)
                 stimBspl    = cat(4,stimBspl,permute(ufpredict.beta-...
                     repmat(mean(ufpredict.beta(:,find(ufpredict.times>bslcorspl(1) & ufpredict.times<bslcorspl(2)),:),2),1,size(ufpredict.beta,2),1),[1,3,2]));
             end
@@ -230,15 +240,23 @@ for fb = 1%:2%:length(freqbands)
             end
         end
     end
-%   stattype = 'boottrimet';
-     stattype = 'signpermT';
+    stattype = 'signpermT';
     mc       = 'cluster';
     E283_run2nd_save
 end
 
 
-%%
-% resultALL = result;
+%% #4
+stattype = 'signpermT';
+mc       = 'cluster';
+if ismac    
+        cfg_eeg             = eeg_etParams_E283('expfolder',pathexperimentMAC,'analysisname', p.analysisname); 
+else
+        cfg_eeg             = eeg_etParams_E283('expfolder',pathexperiment,'analysisname',p.analysisname);
+end
+    
+freqbands       = {'alfa','beta'};
+bslcor      = [-.4 -.1];
 for fb = 1
     
     if isempty(bslcor)
@@ -253,21 +271,23 @@ for fb = 1
     end
 
 %     auxresult = resultALL.(freqbands{fb});
-result.B(:,4:end,:,:) = -1*result.B(:,4:end,:,:);
+    if strcmp(p.analysisname ,'deconvTFCI')
+        result.B(:,4:end,:,:) = -1*result.B(:,4:end,:,:);
+    end
     if any(strfind(p.analysisname,'mirr'))
         plotBetasTopos(cfg_eeg,result,'mean',pathfig,[-.3  .6 .0375],[],1);
     else
         plotBetasTopos(cfg_eeg,result,'mean',pathfig,[-.3  .6 .075],[],0);
     end
 end
-%%
+%% #5
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % SELECTED CHANNELS WITH SUBJECT VARIANCE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % p.analysisname  = 'deconvTF';
 
 lineColors      = cbrewer('qual','Set1',9);
-cfg_eeg             = eeg_etParams_E283('expfolder','/Users/jossando/trabajo/E283/','analysisname', p.analysisname); % this is just to being able to do analysis at work and with my laptop
+cfg_eeg             = eeg_etParams_E283('expfolder',pathexperimentMAC,'analysisname', p.analysisname); % this is just to being able to do analysis at work and with my laptop
 if strcmp(p.analysisname,'deconvTFCI')
    chnstoPlot      = {{'P6','P8','PO8'},{'C4','C6'},{'P5','P7','PO7'},{'C3','C5'}};
 %    axLim           = [-.2 .8 -8 1];
@@ -322,7 +342,7 @@ else
     ploteffectChannels(cfg_eeg,result,chnstoPlot,cat(3,signs1,signs2),Bnames,{'UL-CLuni','UR-CRuni','UL-CLi','UR-CRi'},lineColors,pathfig,axLim,'mirr_UC')
 end
 
-%%
+%% #6
  chnstoPlot      = {{'P6','P8','PO8','C4','C6','P5','P7','PO7','C3','C5'}};
 for ch = 1:length(chnstoPlot)
     fh=figure;
@@ -331,7 +351,7 @@ for ch = 1:length(chnstoPlot)
     tightfig
     doimage(gcf,['/Users/jossando/trabajo/E283/08_Publications/manuscript1/figures/'],'pdf',['Channs_' strjoin('_',chnstoPlot{ch})],'1200','opengl',[1 1],1)
 end
-%%
+%% #7
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % PLOT SPLINES
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -362,7 +382,7 @@ for fb = 1
 
     end
 end
-%%
+%% #8
 chnstoPlot      = {{'P6','P8','PO8'},{'C3','C5'}};
 axLim           = [-.3 .6 -1 1];
 Bnames = {resultSplines.coeffs{strmatch('sac_pxdiff',resultSplines.coeffs)}};
@@ -379,7 +399,7 @@ filled = zeros(1,11);
 lineColors      = cbrewer('div','RdYlGn',length(Bnames));
 plotBetasChannels(cfg_eeg,'mean',resultSplines,chnstoPlot,Bnames,Blabels,filled,lineColors,pathfig,axLim,'splineydiff')
 
-%%
+%% #9
 
 %chnstoPlot      = {{'Cz','CPz'},{'Pz','POz'},{'O1','Oz','O2'},...
  %   {'P5','P7','PO7'},{'P6','P8','PO8'},{'C3','CP3'}};
