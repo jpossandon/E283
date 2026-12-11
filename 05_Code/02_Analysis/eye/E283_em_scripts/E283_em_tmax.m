@@ -6,6 +6,7 @@
 tmax_bypos = zeros(6,8,48,8);
 tmax_bypos2mov = zeros(6,8,48,8);
 tmax_cent  = nan(11,15,48,8);
+tmax_cent2prevTarget  = nan(11,15,48,8);
 conditions = [1 2 5 6 9 10 13 14];
 
 for cc = 1:length(conditions)
@@ -20,10 +21,16 @@ for cc = 1:length(conditions)
         auxnext2                = auxdata.elfix(auxindx+4);
         auxnext(isnan(auxnext)) = [];
         auxnext2(isnan(auxnext2)) = [];
+        auxindx                 = find(auxdata.type==1 & auxdata.elfix==el & auxdata.orderPreT==2 & auxdata.start>0);
+        auxnext2prevTarget       = auxdata.elfix(auxindx(find(auxdata.onTarg(auxindx+4)))+2);
+        auxnext2prevTarget(isnan(auxnext2prevTarget)) = [];
+        
         tmax_bypos(:,:,el,cc)      = reshape(accumarray(auxnext',1,[48,1]),[6 8])./length(auxnext);
         tmax_bypos2mov(:,:,el,cc)  = reshape(accumarray(auxnext2',1,[48,1]),[6 8])./length(auxnext2);
+        tmax_bypos2prevTarget(:,:,el,cc)  = reshape(accumarray(auxnext2prevTarget',1,[48,1]),[6 8])./length(auxnext2prevTarget);
         [Iel,Jel]               = ind2sub([6 8],el);
         tmax_cent([6:6+6-1]-Iel+1,[8:8+8-1]-Jel+1,el,cc) = reshape(accumarray(auxnext',1,[48,1]),[6 8])./length(auxnext);
+        tmax_cent2prevTarget([6:6+6-1]-Iel+1,[8:8+8-1]-Jel+1,el,cc) = reshape(accumarray(auxnext2prevTarget',1,[48,1]),[6 8])./length(auxnext2prevTarget);
     end
     auxindx                 = find(auxdata.type==1 & auxdata.orderPreT>0 & auxdata.start<0 & auxdata.end>0);
     auxindx(find(auxdata.type(auxindx+2)~=1))=[];    
@@ -38,6 +45,7 @@ end
     orderOnTarg(orderOnTarg>5)      = 5;
     ordOnTarg                       = accumarray(orderOnTarg'+1,1,[6 1])./length(orderOnTarg);
    resultTM.tmax_cent = tmax_cent;
+   resultTM.tmax_cent2prevTarget = tmax_cent2prevTarget;
     %    % nrefix, nrevisit, lags
 %    nrefix(ss)           = sum(auxdata.refix)./length(unique(auxdata.trial));
 %    nrevisits(ss)        = sum(auxdata.revisit>0)./length(unique(auxdata.trial));
@@ -219,9 +227,9 @@ for nb = 1:length(nbs)
      resultTM.esperado_fix1b{nb}     = tmax_exp_fix1b;
      resultTM.esperado_fix2b{nb}     = tmax_exp_fix2b;
      resultTM.esperado_2mov{nb}      = tmax_exp_2mov;
-     resultTM.pout{nb}               = reshape(myBinomTest(resultTM.observado{nb}(:),resultTM.observado{nb}(:)+resultTM.noobservado{nb}(:),resultTM.expptotarg{nb}(:),'two'),[11 15]);
-     resultTM.pout1b{nb}             = reshape(myBinomTest(resultTM.observado{nb}(:),resultTM.observado{nb}(:)+resultTM.noobservado{nb}(:),resultTM.expptotarg_fix1b{nb}(:),'two'),[11 15]);
-     resultTM.pout2b{nb}             = reshape(myBinomTest(resultTM.observado{nb}(:),resultTM.observado{nb}(:)+resultTM.noobservado{nb}(:),resultTM.expptotarg_fix2b{nb}(:),'two'),[11 15]);
+%      resultTM.pout{nb}               = reshape(myBinomTest(resultTM.observado{nb}(:),resultTM.observado{nb}(:)+resultTM.noobservado{nb}(:),resultTM.expptotarg{nb}(:),'two'),[11 15]);
+%      resultTM.pout1b{nb}             = reshape(myBinomTest(resultTM.observado{nb}(:),resultTM.observado{nb}(:)+resultTM.noobservado{nb}(:),resultTM.expptotarg_fix1b{nb}(:),'two'),[11 15]);
+%      resultTM.pout2b{nb}             = reshape(myBinomTest(resultTM.observado{nb}(:),resultTM.observado{nb}(:)+resultTM.noobservado{nb}(:),resultTM.expptotarg_fix2b{nb}(:),'two'),[11 15]);
 
 end
 save(fullfile(patheye,'eyedata','transitionP.mat'),'resultTM') 
@@ -317,14 +325,14 @@ for ss = 1:length(subjects)
     end
 end
 % save(fullfile(patheye,'eyedata','alleyedataFULLevidence.mat'),'data')    % info from subjects EDF files, augments with augmentinfALLdata.m 
- T = table(YY,XY(:,1),XY(:,2),XY(:,3),XY(:,4),XY(:,5),XY(:,6),'VariableNames',{'p_totarg','pre1','pre2','pre3','pre4','pre5','subject'});
+ T = table(YY,1./XY(:,1),1./XY(:,2),1./XY(:,3),1./XY(:,4),1./XY(:,5),1./XY(:,6),'VariableNames',{'p_totarg','pre1','pre2','pre3','pre4','pre5','subject'});
                   auxres = fitglme(T,'p_totarg ~ pre1 + pre2 + pre3 + pre4 + pre5 + (1|subject)','Distribution','Binomial')
 % 1/(1+exp(-(auxres.Coefficients.Estimate(1) + auxres.Coefficients.Estimate(2))))
 %exp(auxres.Coefficients.Estimate(1) + auxres.Coefficients.Estimate(5))
 figure,,hold on
 xx = .1:.1:20;
 for preT = 1:5
-   h(preT) = plot(xx,1./(1+exp(-(auxres.Coefficients.Estimate(1) + xx.*auxres.Coefficients.Estimate(preT+1)))),'.-') 
+   h(preT) = plot(xx,1-1./(1+exp(-(auxres.Coefficients.Estimate(1) + xx.*auxres.Coefficients.Estimate(preT+1)))),'.-') 
 end
 
 T = table(YY,XY(:,1),XY(:,6),'VariableNames',{'p_totarg','pre1','subject'});
@@ -353,21 +361,21 @@ setAbsoluteFigureSize
 % TRANSITION MATRICES
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-fignames = {'transitionMatrix','transitionMatrixTOtgt',...
+fignames = {'transitionMatrix','transitionMatrix2prev','transitionMatrixTOtgt',...
             'ptotag','expptotarg','ptotag2','expptotarg1b',...
             'ptotag3','expptotarg2b','ptorarg-exptotarg',...
             'ptorarg2-exptotarg1b','ptorarg3-exptotarg2b'};
-matrices = {nansum(nanmean(resultTM.tmax_cent,4),3)/48,resultTM.observado{1}./sum(resultTM.observado{1}(:)),...
+matrices = {nansum(nanmean(resultTM.tmax_cent,4),3)/48,nansum(nanmean(resultTM.tmax_cent2prevTarget,4),3)/48,resultTM.observado{1}./sum(resultTM.observado{1}(:)),...
             resultTM.ptotarg{1},resultTM.expptotarg{1},resultTM.ptotarg{2},resultTM.expptotarg_fix1b{2},...
             resultTM.ptotarg{3},resultTM.expptotarg{3},resultTM.abs_pdiff{1},...
             resultTM.abs_pdiff1b{2},resultTM.abs_pdiff2b{3}};
-matricesp = {[],[],[],[],[],[],[],[],resultTM.pout{1}, resultTM.pout1b{2}, resultTM.pout2b{3}};        
-clims    = [-3 1;-3 1;
+% matricesp = {[],[],[],[],[],[],[],[],[],resultTM.pout{1}, resultTM.pout1b{2}, resultTM.pout2b{3}};        
+clims    = [-3 1;-3 1;-3 1;
             0 60;0 60;0 60;0 60;
             0 60;0 60;0 30;
             0 30;0 30];
 
-for ff=1:length(matrices)
+for ff=1:3%length(matrices)
     thisTM          = matrices{ff};
     cmap            = brighten(flipud(cbrewer('seq','Blues',128)),-.4);
     cmap(110:128,:) = [];
@@ -377,7 +385,7 @@ for ff=1:length(matrices)
     fh              = figure;, hold on
     fg.Position(4)  = 560;
     fh.Name         = fignames{ff};
-    if strcmp(fignames{ff},'transitionMatrix') || strcmp(fignames{ff},'transitionMatrixTOtgt')
+    if strcmp(fignames{ff},'transitionMatrix') || strcmp(fignames{ff},'transitionMatrixTOtgt')  || strcmp(fignames{ff},'transitionMatrix2prev')
         imagesc(-7:7,-5:5,log10(thisTM*100)), hold on  
     else
         imagesc(-7:7,-5:5,thisTM*100), hold on  
@@ -388,7 +396,7 @@ for ff=1:length(matrices)
     line([ones(12,1)*[-7.5 7.5]]',[[-5.5:5.5]' [-5.5:5.5]']','LineWidth',.1,'Color','k');
     xlabel('Rel. horiz. cell position')
     ylabel('Rel. vert. cell position')
-    if strcmp(fignames{ff},'transitionMatrix') || strcmp(fignames{ff},'transitionMatrixTOtgt')
+    if strcmp(fignames{ff},'transitionMatrix') || strcmp(fignames{ff},'transitionMatrixTOtgt') || strcmp(fignames{ff},'transitionMatrix2prev')
         rectangle('Position',[-1.5,-1.5,3,3],'EdgeColor',rectcolor)
         text(1.5,-1.5 ,sprintf('%2.1f%%',sum(sum(thisTM(5:6,7:9)))*100),'FontSize',6,'HorizontalAlignment','right','VerticalAlignment','top','Color',rectcolor)
         rectangle('Position',[-2.5,-2.5,5,5],'EdgeColor',rectcolor)
@@ -412,7 +420,7 @@ for ff=1:length(matrices)
     hc              = colorbar;
     hc.Position     = [.85 .17+(.8)/4 .04 (.8)/2];
     hc.Limits       = clim;
-    if strcmp(fignames{ff},'transitionMatrix') || strcmp(fignames{ff},'transitionMatrixTOtgt')
+    if strcmp(fignames{ff},'transitionMatrix') || strcmp(fignames{ff},'transitionMatrixTOtgt')  || strcmp(fignames{ff},'transitionMatrix2prev')
         hc.Ticks        = clim(1):1:clim(end);
         hc.TickLabels   = 10.^hc.Ticks;
     else
@@ -421,6 +429,6 @@ for ff=1:length(matrices)
     %    hc.TickLabels = {'10^{-3}','10^{-2}','10^{-1}','10^{0}','10^{1}'};%[10.^[-6:-1]]
     hc.FontSize     = 6;
     figsize         = [4.6 4.6*fh.Position(4)/fh.Position(3)];
-    doimage(gcf,fullfile(patheye,'figures'),...
-               'pdf',fignames{ff},figsize  ,1)
-end
+     doimage(gcf,fullfile(patheye,'figures'),...
+                'pdf',fignames{ff},'300','opengl',figsize  ,1)
+         end

@@ -21,6 +21,8 @@ end
 % model = 'F_T0_spldiffxy_IM_STsc_eff';
 % model = 'F_T0_T0refix_spldiffxy_IM_STsc_eff';
  model = 'F_notarg_T0_T1_Tx_DToTargspl_spldiffxy_IM_STsc_eff';
+ model = 'S_T0_Tx_DToTargspl_spldiffxy_IM_STsc_eff';
+ model =  'F_T0_T1_Tx_DToTargspl_2Dsplvec_IM_STsc_eff'
 %%
 % subject configuration and data
 %%{
@@ -46,7 +48,7 @@ for tk = p.subj
         'filename',filename,...
         'EDFname',filename,...
         'event',[filename '.vmrk'],...
-        'clean_name','final',...
+        'clean_name','final2',...
         'analysisname',p.analysisname);    % single experiment/session parameters
     
     % get relevant epochevents
@@ -65,6 +67,7 @@ for tk = p.subj
     eyedata.events.nextToTarg = any([eyedata.events.nextToTargH;eyedata.events.nextToTargV;eyedata.events.nextToTargD]);
     [trl,events]           = define_event(cfg_eeg,eyedata,1,{'&origstart','>0';'orderPreT',['<' num2str(nmovs)]},...
         [800 100],{-1,2,'origstart','>0';-2,1,'origstart','>0'});
+    
     events.DToTarg = events.DToTarg./45; 
     events.DToTarg2 = zeros(1,length(events.DToTarg)); 
     events.DToTarg2(3:3:end) = events.DToTarg(1:3:end);
@@ -197,6 +200,10 @@ if any(strfind(model,'F_')) && strcmp(model,'F_notarg_T0_T1_Tx_DToTargspl_spldif
     elseif strcmp(model,'F_T0_Tx_DToTargspl_spldiffxy_IM_STsc_eff')
         cfgDesign.eventtypes = {'fixpreT0','fixpre','image','stim'};
         cfgDesign.formula   = {'y ~1+spl(pxdiff,10)+spl(pydiff,10)','y ~1+spl(pxdiff,10)+spl(pydiff,10)+spl(DToTarg,10)','y~1','y~cross*inst*side'};
+   elseif strcmp(model,'S_T0_Tx_DToTargspl_spldiffxy_IM_STsc_eff')
+        cfgDesign.eventtypes = {'sacpreT0','sacpre','image','stim'};
+        cfgDesign.formula   = {'y ~1+spl(pxdiff,10)+spl(pydiff,10)+spl(DToTarg1,10)+spl(DToTarg2,10)+spl(DToTarg3,10)','y ~1+spl(pxdiff,10)+spl(pydiff,10)+spl(DToTarg,10)','y~1','y~cross*inst*side'};
+   
     elseif strcmp(model,'F_T0_T1_Tx_DToTargspl_spldiffxy_IM_STsc_eff')
         cfgDesign.eventtypes = {'fixpreT0','fixpreT1','fixpre','image','stim'};
         cfgDesign.formula   = {'y ~1+spl(pxdiff,10)+spl(pydiff,10)','y ~1+spl(pxdiff,10)+spl(pydiff,10)+spl(DToTarg,10)','y ~1+spl(pxdiff,10)+spl(pydiff,10)+spl(DToTarg,10)','y~1','y~cross*inst*side'};

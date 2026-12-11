@@ -2,7 +2,7 @@
 %%
 % MACpath = '/Volumes/nibaldo/trabajo/E283/';
 E283_params
-for suj             = p.subj(15:end);
+for suj             = [12,15,19,22,20,21,23,24,26,27];
 MACpath = '/Users/jossando/trabajo/E283/';
 eegfilename     = sprintf('s%02dvs',suj);
 suj             = sprintf('s%02dvs',suj);

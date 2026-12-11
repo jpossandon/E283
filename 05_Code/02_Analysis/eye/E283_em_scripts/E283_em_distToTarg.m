@@ -48,8 +48,8 @@ errorbar(bind(1:end-1)+binsize/2,nanmean(probto1-probtoall1,2),nanstd(probto1-pr
 set(gca,'Xtick',bind)
 xlabel('Distance to Target (degree)'),ylabel('p first mov to target')
 xlim([0 bind(end-1)+binsize])
- doimage(gcf,fullfile(patheye,'figures'),...
-                'tiff',['Ptotargfirstmov'],'600','painters',[],0)
+%  doimage(gcf,fullfile(patheye,'figures'),...
+%                 'tiff',['Ptotargfirstmov'],'600','painters',[],0)
 
 % DO CONTROL
 %%
@@ -61,6 +61,8 @@ result.subjN       = zeros(length(bind)-1,nmovs,length(subjects));
 result.NN          = zeros(length(bind)-1,nmovs,length(subjects));
 result.subjN2d     = zeros(length(bind)-1,length(bind)-1,length(subjects));
 result.NN2d        = zeros(length(bind)-1,length(bind)-1,length(subjects));
+result.subjN3d     = zeros(length(bind)-1,length(bind)-1,length(bind)-1,length(subjects));
+result.NN3d        = zeros(length(bind)-1,length(bind)-1,length(bind)-1,length(subjects));
 for ss = 1:length(subjects)
     indxS   = find(data.subject==subjects(ss));
     for tt = unique(data.trial(indxS))
@@ -74,6 +76,10 @@ for ss = 1:length(subjects)
             if length(indxTfix)>3                                           %-1 fix          -2 fix
                 result.subjN2d(:,:,ss) = result.subjN2d(:,:,ss)+accumarray([BIN(2:end-1)' BIN(1:end-2)'] ,auxonT(3:end)',[length(bind)-1,length(bind)-1]); 
                 result.NN2d(:,:,ss)    = result.NN2d(:,:,ss)+accumarray([BIN(2:end-1)' BIN(1:end-2)'],1,[length(bind)-1,length(bind)-1]);
+            end
+            if length(indxTfix)>4                                           %-1 fix          -2 fix       -3 fix
+                result.subjN3d(:,:,:,ss) = result.subjN3d(:,:,:,ss)+accumarray([BIN(3:end-1)' BIN(2:end-2)' BIN(1:end-3)'] ,auxonT(4:end)',[length(bind)-1,length(bind)-1,length(bind)-1]); 
+                result.NN3d(:,:,:,ss)    = result.NN3d(:,:,:,ss)+accumarray([BIN(3:end-1)' BIN(2:end-2)' BIN(1:end-3)'],1,[length(bind)-1,length(bind)-1,length(bind)-1]);
             end
             for nmov = 1:nmovs
                 if length(BIN)>=nmov
@@ -101,8 +107,8 @@ caxis([0.5 nmovs+.5])
 hc.Ticks = [1 ceil(nmovs/2) nmovs];
 hc.Label.String = '# mov';
 xlabel('Distance to target (degree)'),ylabel('p(fix target in #mov)')
-doimage(gcf,fullfile(patheye,'figures'),...
-                'tiff',['PtotargperDistandOrdnotNorm'],'600','painters',[],0)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%                 'tiff',['PtotargperDistandOrdnotNorm'],'600','painters',[],0)
             
 figure,
 lineColors     = cmocean('thermal',length(bind)-1); 
@@ -117,21 +123,23 @@ hc.Limits = [0 bind(end-1)+binsize];
 caxis([0 bind(end-1)+binsize])
 hc.Ticks = [0 binsize*4 binsize*(length(bind)-3)]+binsize/2;
 hc.Label.String = 'dist. to target (degree)';
-doimage(gcf,fullfile(patheye,'figures'),...
-                'tiff',['PtotargperOrd'],'600','painters',[],0)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%                 'tiff',['PtotargperOrdnotNorm'],'600','painters',[],0)
 
            
 figure,imagesc(nanmean(probto,3)')
 axis xy 
 xlabel('Distance to target (degree)'),ylabel('mov order pre target')
 caxis([0 1]), colorbar     
- doimage(gcf,fullfile(patheye,'figures'),...
-                'tiff',['PtotargperDistOrdim'],'600','painters',[],0)
+%  doimage(gcf,fullfile(patheye,'figures'),...
+%                 'tiff',['PtotargperDistOrdimnotNorm'],'600','painters',[],0)
            
 probto2d = result.subjN2d./result.NN2d;
 probto2dmar = sum(result.subjN2d,2)./sum(result.NN2d,2);
 
-
+probto3d = result.subjN3d./result.NN3d;
+probto3dmar = squeeze(sum(result.subjN3d,2)./sum(result.NN3d,2));
+probto3dmar1 = squeeze(sum(result.subjN3d,1)./sum(result.NN3d,1));
 % plot(bind(1:end-1)+binsize/2,nanmean(probto2d,3),'.-'),xlabel('-1 Distance to Target (degree)'),ylabel('p next mov to target')
 % xlim([0 bind(end-1)+binsize])
 % colormap(lineColors), hc=colorbar;
@@ -159,8 +167,66 @@ caxis([0 bind(end-1)+binsize])
 hc.Ticks = [0 bind(round(length(bind)/2)) bind(end-1)+binsize];
 hc.Label.String = '-2 dist. to target (degree)';
 
-   doimage(gcf,fullfile(patheye,'figures'),...
-                  'tiff',['PnextMovtoTargbyDists'],'600','painters',[],0)
+%    doimage(gcf,fullfile(patheye,'figures'),...
+%                   'tiff',['PnextMovtoTargbyDistsnotNorm'],'600','painters',[],0)
+
+lineColors     = cmocean('thermal',size(probto2d,2)); 
+figure,hold  on
+set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
+for rr = 1:size(probto2d,1)
+errorbar(bind(1:end-1)+binsize/2,nanmean(probto3dmar(:,rr,:),3),nanstd(probto3dmar(:,rr,:),0,3)./sqrt(sum(~isnan(probto3dmar(:,rr,:)),3)),'.-','LineWidth',1),hold  on
+end
+% errorbar(bind(1:end-1)+binsize/2,nanmean(probto2dmar,3),nanstd(probto2dmar,0,3)./sqrt(sum(~isnan(probto2dmar),3)),'k--','LineWidth',2),hold  on
+xlabel('-1 Distance to Target (degree)'),ylabel('p next mov to target')
+% plot(bind(1:end-1)+binsize/2,nanmean(probto2d,3),'.-'),
+xlim([0 bind(end-1)+binsize])
+colormap(lineColors), hc=colorbar;
+hc.Limits = [0 bind(end-1)+binsize];
+caxis([0 bind(end-1)+binsize])
+hc.Ticks = [0 bind(round(length(bind)/2)) bind(end-1)+binsize];
+hc.Label.String = '-3 dist. to target (degree)';
+%  doimage(gcf,fullfile(patheye,'figures'),...
+%                   'tiff',['PnextMovtoTargbyDists13notNorm'],'600','painters',[],0)
+         
+lineColors     = cmocean('thermal',size(probto2d,2)); 
+figure,hold  on
+set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
+for rr = 1:size(probto2d,1)
+errorbar(bind(1:end-1)+binsize/2,nanmean(probto3dmar1(:,rr,:),3),nanstd(probto3dmar1(:,rr,:),0,3)./sqrt(sum(~isnan(probto3dmar1(:,rr,:)),3)),'.-','LineWidth',1),hold  on
+end
+% errorbar(bind(1:end-1)+binsize/2,nanmean(probto2dmar,3),nanstd(probto2dmar,0,3)./sqrt(sum(~isnan(probto2dmar),3)),'k--','LineWidth',2),hold  on
+xlabel('-2 Distance to Target (degree)'),ylabel('p next mov to target')
+% plot(bind(1:end-1)+binsize/2,nanmean(probto2d,3),'.-'),
+xlim([0 bind(end-1)+binsize])
+colormap(lineColors), hc=colorbar;
+hc.Limits = [0 bind(end-1)+binsize];
+caxis([0 bind(end-1)+binsize])
+hc.Ticks = [0 bind(round(length(bind)/2)) bind(end-1)+binsize];
+hc.Label.String = '-3 dist. to target (degree)';
+%  doimage(gcf,fullfile(patheye,'figures'),...
+%                   'tiff',['PnextMovtoTargbyDists23notNorm'],'600','painters',[],0)
+
+lineColors     = cmocean('thermal',size(probto2d,2)); 
+figure,hold  on
+for ss = 1:6
+    subplot(2,3,ss)
+    set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
+
+    for rr = 1:size(probto2d,1)
+    errorbar(bind(1:end-1)+binsize/2,nanmean(probto3d(:,rr,ss,:),4),nanstd(probto3d(:,rr,ss,:),0,4)./sqrt(sum(~isnan(probto3d(:,rr,ss,:)),4)),'.-','LineWidth',1),hold  on
+    end
+
+xlabel('-1 Distance to Target (degree)'),ylabel('p next mov to target')
+% plot(bind(1:end-1)+binsize/2,nanmean(probto2d,3),'.-'),
+xlim([0 bind(end-1)+binsize])
+colormap(lineColors), hc=colorbar;
+hc.Limits = [0 bind(end-1)+binsize];
+caxis([0 bind(end-1)+binsize])
+hc.Ticks = [0 bind(round(length(bind)/2)) bind(end-1)+binsize];
+hc.Label.String = '-2 dist. to target (degree)';
+end
+%    doimage(gcf,fullfile(patheye,'figures'),...
+%                   'tiff',['PnextMovtoTargbyDist123snotNorm'],'600','painters',[],0)
 
 %%
 % PROBABILITY TO MOVE TO ANY ELEMENT IN N-MOVS BY DISTANCE
@@ -171,7 +237,8 @@ result.subjNall        = zeros(length(bind)-1,nmovs,length(subjects));
 result.NNall           = zeros(length(bind)-1,nmovs,length(subjects));
 result.subjN2dall      = zeros(length(bind)-1,length(bind)-1,length(subjects));
 result.NN2dall         = zeros(length(bind)-1,length(bind)-1,length(subjects));
-
+result.subjN3dall      = zeros(length(bind)-1,length(bind)-1,length(bind)-1,length(subjects));
+result.NN3dall         = zeros(length(bind)-1,length(bind)-1,length(bind)-1,length(subjects));
 for ss = 1:length(subjects)
     ss
     indxS           = find(data.subject==subjects(ss));
@@ -191,6 +258,10 @@ for ss = 1:length(subjects)
                     result.subjN2dall(:,:,ss) = result.subjN2dall(:,:,ss)+accumarray([BIN(2:end-1)' BIN(1:end-2)'] ,auxonSymb(3:end)',[length(bind)-1,length(bind)-1]); 
                     result.NN2dall(:,:,ss) = result.NN2dall(:,:,ss)+accumarray([BIN(2:end-1)' BIN(1:end-2)'],1,[length(bind)-1,length(bind)-1]);
                 end
+                if length(auxonSymb)>3                                           %-1 fix          -2 fix       -3 fix
+                result.subjN3dall(:,:,:,ss) = result.subjN3dall(:,:,:,ss)+accumarray([BIN(3:end-1)' BIN(2:end-2)' BIN(1:end-3)'] ,auxonSymb(4:end)',[length(bind)-1,length(bind)-1,length(bind)-1]); 
+                result.NN3dall(:,:,:,ss)    = result.NN3dall(:,:,:,ss)+accumarray([BIN(3:end-1)' BIN(2:end-2)' BIN(1:end-3)'],1,[length(bind)-1,length(bind)-1,length(bind)-1]);
+                end
                 for nmov = 1:nmovs
                     if length(BIN)>=nmov
                         result.subjNall(:,nmov,ss) = result.subjNall(:,nmov,ss)+accumarray(BIN(1:end-nmov)',auxonSymb(nmov+1:end)',[length(bind)-1,1]); 
@@ -202,7 +273,7 @@ for ss = 1:length(subjects)
     end 
   
 end
-
+%%
 lineColors     = cmocean('thermal',nmovs); 
 probtoAll = result.subjNall./result.NNall;
 save(fullfile(patheye,'eyedata','pbyorderdist.mat'),'result') 
@@ -220,54 +291,58 @@ hc.Label.String = '# mov';
 xlabel('Distance to element (degree)'),ylabel('p(fix element in #mov)')
 
   doimage(gcf,fullfile(patheye,'figures'),...
-                 'tiff',['PtoElperDistOrd'],'600','painters',[],1)
+                 'tiff',['PtoElperDistOrd'],'600','painters',[],0)
             
 figure,
 set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
-plot(bind(1:end-1)+binsize/2,nanmean(probto-probtoAll,3),'.-'),xlabel('Distance to element (degree)'),ylabel('p #mov to element')
-xlim([0 30])
+plot(bind(1:end-1)+binsize/2,nanmean(probto-probtoAll,3),'.-'),xlabel('Distance to target/element (degree)'),ylabel('p #mov to target - element')
+xlim([0 bind(end-1)+binsize])
 colormap(lineColors), hc=colorbar;
 hc.Limits = [0.5 nmovs+.5];
 caxis([0.5 nmovs+.5])
 hc.Ticks = [1 ceil(nmovs/2) nmovs];
-hc.Label.String = '# fix';
-%  doimage(gcf,fullfile(patheye,'figures'),...
-%                 'tiff',['PtoTgtminElperDistOrd'],'600','painters',[],1)           
+hc.Label.String = '# mov';
+  doimage(gcf,fullfile(patheye,'figures'),...
+                 'tiff',['PtoTgtminElperDistOrd'],'600','painters',[],0)           
+             
 figure,
 lineColors     = cmocean('thermal',length(bind-1)); 
 set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
-plot(nanmean(probtoAll,3)','.-'),xlabel('order'),ylabel('p #mov to target')
+plot(nanmean(probtoAll,3)','.-'),xlabel('order'),ylabel('p(fix element)')
+xlim([0.5 nmovs+.5])
+colormap(lineColors), hc=colorbar;
+hc.Limits = [0 bind(end-1)+binsize];
+caxis([0 bind(end-1)+binsize])
+hc.Ticks = [0 binsize*4 binsize*(length(bind)-3)]+binsize/2;
+
+ doimage(gcf,fullfile(patheye,'figures'),...
+                 'tiff',['PtoelperOrd'],'600','painters',[],0)
+
+
+figure,
+lineColors     = cmocean('thermal',length(bind-1)); 
+set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
+plot(nanmean(probto-probtoAll,3)','.-'),xlabel('order'),ylabel('p #mov to target - element')
 xlim([0 nmovs+1])
 colormap(lineColors), hc=colorbar;
 hc.Limits = [binsize/2 length(bind)+.5];
 caxis([0.5 bind(end-1)+1.5])
 hc.Ticks = [1 bind(end-1)/2 bind(end-1) bind(end)];
-hc.Label.String = 'dist. to target (degree)'
+hc.Label.String = 'dist. to target/element (degree)'
 
-%  doimage(gcf,fullfile(patheye,'figures'),...
-%                 'tiff',['PtoelperOrd'],'600','painters',[],1)
-
-
-figure,
-lineColors     = cmocean('thermal',length(bind-1)); 
-set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
-plot(nanmean(probto-probtoAll,3)','.-'),xlabel('order'),ylabel('p #mov to target')
-xlim([0 nmovs+1])
-colormap(lineColors), hc=colorbar;
-hc.Limits = [binsize/2 length(bind)+.5];
-caxis([0.5 bind(end-1)+1.5])
-hc.Ticks = [1 bind(end-1)/2 bind(end-1) bind(end)];
-hc.Label.String = 'dist. to target (degree)'
-
-%  doimage(gcf,fullfile(patheye,'figures'),...
-%                 'tiff',['PtoTgtminElperOrd'],'600','painters',[],1)
+  doimage(gcf,fullfile(patheye,'figures'),...
+                 'tiff',['PtoTgtminElperOrd'],'600','painters',[],0)
             
 probto2dall = result.subjN2dall./result.NN2dall;
 probto2dallmar = sum(result.subjN2dall,2)./sum(result.NN2dall,2);
 
+probto3dall = result.subjN3dall./result.NN3dall;
+probto3dallmar = squeeze(sum(result.subjN3dall,2)./sum(result.NN3dall,2));
+probto3dallmar1 = squeeze(sum(result.subjN3dall,1)./sum(result.NN3dall,1));
+
 figure,hold  on
-plot(bind(1:end-1)+binsize/2,probto1-probtoall1,'-','Color',cmap2(3,:),'LineWidth',.5)
-errorbar(bind(1:end-1)+binsize/2,nanmean(probto1-probtoall1,2),nanstd(probto1-probtoall1,0,2)./sqrt(sum(~isnan(probto1-probtoall1),2)),'.-','Color',cmap1(3,:),'LineWidth',2)
+% plot(bind(1:end-1)+binsize/2,probto1-probtoall1,'-','Color',cmap2(3,:),'LineWidth',.5)
+% errorbar(bind(1:end-1)+binsize/2,nanmean(probto1-probtoall1,2),nanstd(probto1-probtoall1,0,2)./sqrt(sum(~isnan(probto1-probtoall1),2)),'.-','Color',cmap1(3,:),'LineWidth',2)
 plot(bind(1:end-1)+binsize/2,squeeze(probto2dmar-probto2dallmar),':','Color',cmap2(3,:),'LineWidth',.5)
 errorbar(bind(1:end-1)+binsize/2,nanmean(probto2dmar-probto2dallmar,3),nanstd(probto2dmar,0,3)./sqrt(sum(~isnan(probto2dmar),3)),'.:','Color',cmap1(3,:),'LineWidth',2),hold  on
 
@@ -302,9 +377,80 @@ caxis([0 bind(end-1)+binsize])
 hc.Ticks = [0 bind(round(length(bind)/2)) bind(end-1)+binsize];
 hc.Label.String = '-2 dist. to target (degree)';
   doimage(gcf,fullfile(patheye,'figures'),...
-                 'tiff',['PnextMovtoTargbyDistsnrom'],'600','painters',[],1)
+                 'tiff',['PnextMovtoTargbyDistsnrom'],'600','painters',[],0)
 
-
+lineColors     = cmocean('thermal',size(probto2dall,2)); 
+figure,hold  on
+set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
+for rr = 1:size(probto2d,1)
+errorbar(bind(1:end-1)+binsize/2,nanmean(probto3dallmar(:,rr,:),3),nanstd(probto3dallmar(:,rr,:),0,3)./sqrt(sum(~isnan(probto3dallmar(:,rr,:)),3)),'.-','LineWidth',1),hold  on
+end
+% errorbar(bind(1:end-1)+binsize/2,nanmean(probto2dmar,3),nanstd(probto2dmar,0,3)./sqrt(sum(~isnan(probto2dmar),3)),'k--','LineWidth',2),hold  on
+xlabel('-1 Distance to element (degree)'),ylabel('p next mov to element')
+% plot(bind(1:end-1)+binsize/2,nanmean(probto2d,3),'.-'),
+xlim([0 bind(end-1)+binsize])
+colormap(lineColors), hc=colorbar;
+hc.Limits = [0 bind(end-1)+binsize];
+caxis([0 bind(end-1)+binsize])
+hc.Ticks = [0 bind(round(length(bind)/2)) bind(end-1)+binsize];
+hc.Label.String = '-3 dist. to elemebt (degree)';
+ doimage(gcf,fullfile(patheye,'figures'),...
+                  'tiff',['PnextMovtoElementbyDists13'],'600','painters',[],0)
+              
+lineColors     = cmocean('thermal',size(probto2dall,2)); 
+figure,hold  on
+set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
+for rr = 1:size(probto2d,1)
+errorbar(bind(1:end-1)+binsize/2,nanmean(probto3dmar(:,rr,:)-probto3dallmar(:,rr,:),3),nanstd(probto3dmar(:,rr,:)-probto3dallmar(:,rr,:),0,3)./sqrt(sum(~isnan(probto3dmar(:,rr,:)-probto3dallmar(:,rr,:)),3)),'.-','LineWidth',1),hold  on
+end
+% errorbar(bind(1:end-1)+binsize/2,nanmean(probto2dmar,3),nanstd(probto2dmar,0,3)./sqrt(sum(~isnan(probto2dmar),3)),'k--','LineWidth',2),hold  on
+xlabel('-1 Distance to target/element (degree)'),ylabel('p next mov to target - element')
+% plot(bind(1:end-1)+binsize/2,nanmean(probto2d,3),'.-'),
+xlim([0 bind(end-1)+binsize])
+colormap(lineColors), hc=colorbar;
+hc.Limits = [0 bind(end-1)+binsize];
+caxis([0 bind(end-1)+binsize])
+hc.Ticks = [0 bind(round(length(bind)/2)) bind(end-1)+binsize];
+hc.Label.String = '-3 dist. to target/element (degree)';
+ doimage(gcf,fullfile(patheye,'figures'),...
+                  'tiff',['PnextMovtoTargetbyDists13Norm'],'600','painters',[],0)
+              
+              
+lineColors     = cmocean('thermal',size(probto2d,2)); 
+figure,hold  on
+set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
+for rr = 1:size(probto2d,1)
+errorbar(bind(1:end-1)+binsize/2,nanmean(probto3dallmar1(:,rr,:),3),nanstd(probto3dallmar1(:,rr,:),0,3)./sqrt(sum(~isnan(probto3dallmar1(:,rr,:)),3)),'.-','LineWidth',1),hold  on
+end
+% errorbar(bind(1:end-1)+binsize/2,nanmean(probto2dmar,3),nanstd(probto2dmar,0,3)./sqrt(sum(~isnan(probto2dmar),3)),'k--','LineWidth',2),hold  on
+xlabel('-2 Distance to Element (degree)'),ylabel('p next mov to Element')
+% plot(bind(1:end-1)+binsize/2,nanmean(probto2d,3),'.-'),
+xlim([0 bind(end-1)+binsize])
+colormap(lineColors), hc=colorbar;
+hc.Limits = [0 bind(end-1)+binsize];
+caxis([0 bind(end-1)+binsize])
+hc.Ticks = [0 bind(round(length(bind)/2)) bind(end-1)+binsize];
+hc.Label.String = '-3 dist. to Element (degree)';
+ doimage(gcf,fullfile(patheye,'figures'),...
+                  'tiff',['PnextMovtoElementbyDists23'],'600','painters',[],0)
+              
+              lineColors     = cmocean('thermal',size(probto2d,2)); 
+figure,hold  on
+set(gca, 'ColorOrder',lineColors, 'NextPlot', 'replacechildren');
+for rr = 1:size(probto2d,1)
+errorbar(bind(1:end-1)+binsize/2,nanmean(probto3dmar1(:,rr,:)-probto3dallmar1(:,rr,:),3),nanstd(probto3dmar1(:,rr,:)-probto3dallmar1(:,rr,:),0,3)./sqrt(sum(~isnan(probto3dmar1(:,rr,:)-probto3dallmar1(:,rr,:)),3)),'.-','LineWidth',1),hold  on
+end
+% errorbar(bind(1:end-1)+binsize/2,nanmean(probto2dmar,3),nanstd(probto2dmar,0,3)./sqrt(sum(~isnan(probto2dmar),3)),'k--','LineWidth',2),hold  on
+xlabel('-2 Distance to Target/Element (degree)'),ylabel('p next mov to target-element')
+% plot(bind(1:end-1)+binsize/2,nanmean(probto2d,3),'.-'),
+xlim([0 bind(end-1)+binsize])
+colormap(lineColors), hc=colorbar;
+hc.Limits = [0 bind(end-1)+binsize];
+caxis([0 bind(end-1)+binsize])
+hc.Ticks = [0 bind(round(length(bind)/2)) bind(end-1)+binsize];
+hc.Label.String = '-3 dist. to target.Element (degree)';
+ doimage(gcf,fullfile(patheye,'figures'),...
+                  'tiff',['PnextMovtoTargbyDists23Norm'],'600','painters',[],0)
 %%
 % FIT pool
 datafit = [bind(1:end-1)'+binsize/2 round(100*[mean(squeeze(probto2dmar)-squeeze(probto2dallmar),2) ones(size(probto2dmar,1),1)])];

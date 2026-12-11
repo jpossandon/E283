@@ -62,12 +62,26 @@ RTtable =array2table(SUMMARY.rTpCond,'VariableNames',SUMMARY.condLabels)
 Within = table({'L';'R';'L';'R';'L';'R';'L';'R'},{'U';'U';'C';'C';'U';'U';'C';'C'},{'I';'I';'I';'I';'unI';'unI';'unI';'unI'},'VariableNames',{'Side','Crossing','Info'}) 
 RTrm = fitrm(RTtable,'LUI-RCunI~1','WithinDesign',Within)
 [h,p,ci,stats]=ttest(mean(SUMMARY.rTpCond(:,1:4),2),mean(SUMMARY.rTpCond(:,5:8),2))
+coehnDav = mean(mean(SUMMARY.rTpCond(:,1:4),2)-mean(SUMMARY.rTpCond(:,5:8),2))./((std(mean(SUMMARY.rTpCond(:,1:4),2))+std(mean(SUMMARY.rTpCond(:,5:8),2)))/2);
+cohendz = stats.tstat./sqrt(size(SUMMARY.rTpCond,1));
+
 RTrm.multcompare('Info')
 RTanova = ranova(RTrm,'WithinModel','Side*Crossing*Info')
 
 RTrmI = fitrm(RTtable(:,1:4),'LUI-RCI~1','WithinDesign',Within(1:4,:))
 RTanovaI = ranova(RTrmI,'WithinModel','Side*Crossing')
+% difference between crossing and uncrosing hands
 [h,p,ci,stats]=ttest(mean(SUMMARY.rTpCond(:,3:4),2),mean(SUMMARY.rTpCond(:,1:2),2))
+coehnDav = mean(mean(SUMMARY.rTpCond(:,3:4),2)-mean(SUMMARY.rTpCond(:,1:2),2))./((std(mean(SUMMARY.rTpCond(:,3:4),2))+std(mean(SUMMARY.rTpCond(:,1:2),2)))/2);
+cohendz = stats.tstat./sqrt(size(SUMMARY.rTpCond,1));
+% Effect of hand side uncrossed inf
+[h,p,ci,stats]=ttest(SUMMARY.rTpCond(:,1),SUMMARY.rTpCond(:,2))
+coehnDav = mean(SUMMARY.rTpCond(:,1)-SUMMARY.rTpCond(:,2))./((std(SUMMARY.rTpCond(:,1))+std(SUMMARY.rTpCond(:,2)))/2);
+cohendz = stats.tstat./sqrt(size(SUMMARY.rTpCond,1));
+% Effect of hand side crossed inf
+[h,p,ci,stats]=ttest(SUMMARY.rTpCond(:,3),SUMMARY.rTpCond(:,4))
+coehnDav = mean(SUMMARY.rTpCond(:,3)-SUMMARY.rTpCond(:,4))./((std(SUMMARY.rTpCond(:,3))+std(SUMMARY.rTpCond(:,4)))/2);
+cohendz = stats.tstat./sqrt(size(SUMMARY.rTpCond,1));
 
 RTrmI.multcompare('Side','By','Crossing')
 
@@ -111,8 +125,8 @@ set(gca,'FontSize',10)
 
 colormap(cmap)
 figsize     = [8 8*fh.Position(4)/fh.Position(3)];
-doimage(gcf,fullfile(patheye,'figures'),...
-             'tiff',['RTperPos_' namegr],[],1)        
+% doimage(gcf,fullfile(patheye,'figures'),...
+%              'tiff',['RTperPos_' namegr],[],1)        
 
 %%
 % figure reaction time at any fixation per distance to the target
@@ -135,10 +149,10 @@ hline(-6*posVec.dsY+posVec.dsY/2:posVec.dsY:6*posVec.dsY-posVec.dsY/2,'k')
 title('RT from fix at x dist')
 if lgscale
     hc = colorbar('colormap',cmap,'XTick',(log10([.1:.1:.9,1:10])+1)/2,'XTickLabel',[.1:.1:.9,1:10]);
-    doimage(gcf,fullfile(patheye,'figures'),'tiff',['RTdistTlog_' namegr],[],1)  
+%     doimage(gcf,fullfile(patheye,'figures'),'tiff',['RTdistTlog_' namegr],[],1)  
 else
     hc = colorbar('colormap',cmap,'XTick',0:.1:1,'XTickLabel',[0:1:10]);
-        doimage(gcf,fullfile(patheye,'figures'),'pdf',['RTdistT_' namegr],[],1)  
+%         doimage(gcf,fullfile(patheye,'figures'),'pdf',['RTdistT_' namegr],[],1)  
 end   
 
 % same but binned
@@ -165,10 +179,10 @@ title('RT from fix at x dist')
 colormap(cmap)
 if lgscale
     hc = colorbar('colormap',cmap,'XTick',(log10([.1:.1:.9,1:10])+1)/2,'XTickLabel',[.1:.1:.9,1:10]);
-    doimage(gcf,fullfile(patheye,'figures'),'tiff',['RTdistTbinlog_' namegr],[],1)  
+%     doimage(gcf,fullfile(patheye,'figures'),'tiff',['RTdistTbinlog_' namegr],[],1)  
 else
     hc = colorbar('colormap',cmap,'XTick',0:.1:1,'XTickLabel',[0:1:10]);
-        doimage(gcf,fullfile(patheye,'figures'),'pdf',['RTdistbinT_' namegr],[],1)  
+%         doimage(gcf,fullfile(patheye,'figures'),'pdf',['RTdistbinT_' namegr],[],1)  
 end  
 % f = scatteredInterpolant(data.xToTarg(ixfix)',data.yToTarg(ixfix)',log10(-data.tToTarg(ixfix)'/1000));
 % Z = f(X,Y)

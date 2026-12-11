@@ -9,9 +9,9 @@
 
 % clear all                                                                 % we clear parameters?
 % this is for debugging
-win.DoDummyMode             = 0;                                            % (1) is for debugging without an eye-tracker, (0) is for running the experiment
-win.stim_test               = 1;                                            % (1) for testing the stimulators (always when doing the experiment), (0) to skip
-% PsychDebugWindowConfiguration(0,0.7);                                       % this is for debugging with a single screen
+win.DoDummyMode             = 1;                                            % (1) is for debugging without an eye-tracker, (0) is for running the experiment
+win.stim_test               = 0;                                            % (1) for testing the stimulators (always when doing the experiment), (0) to skip
+ PsychDebugWindowConfiguration(0,0.7);                                       % this is for debugging with a single screen
 
 % Screen parameters
 win.whichScreen             = 0;                                             % (CHANGE?) here we define the screen to use for the experiment, it depend on which computer we are using and how the screens are conected so it might need to be changed if the experiment starts in the wrong screen
@@ -100,7 +100,7 @@ win.start_time = clock;
 
 [win.cntr(1), win.cntr(2)] = WindowCenter(win.hndl);                        % get where is the display screen center
 Screen('BlendFunction',win.hndl, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);     % enable alpha blending for smooth drawing
-HideCursor(win.hndl);                                                       % this to hide the mouse
+% HideCursor(win.hndl);                                                       % this to hide the mouse
 Screen('TextSize', win.hndl, win.FontSZ);                                   % sets teh font size of the text to be diplayed
 KbName('UnifyKeyNames');                                                    % recommended, called again in EyelinkInitDefaults
 
@@ -109,27 +109,27 @@ KbName('UnifyKeyNames');                                                    % re
 % START AUDIO
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-freq                        = 48000;                                        % noise frequency in Hz
-dur                         = 16;                                           % noise duration in seconds
-wavedata1                   = rand(1,freq*dur)*2-1;                         % the noise
-wavedata2                   = sin(2.*pi.*win.tact_freq.*[0:1/freq:dur-1/freq]);      % the stimulus
-wavedata                    = [wavedata1 ; wavedata2];                      % double for stereo
-nrchannels                  = 2;                                            % ditto
+% freq                        = 48000;                                        % noise frequency in Hz
+% dur                         = 16;                                           % noise duration in seconds
+% wavedata1                   = rand(1,freq*dur)*2-1;                         % the noise
+% wavedata2                   = sin(2.*pi.*win.tact_freq.*[0:1/freq:dur-1/freq]);      % the stimulus
+% wavedata                    = [wavedata1 ; wavedata2];                      % double for stereo
+% nrchannels                  = 2;                                            % ditto
+% % 
+%  InitializePsychSound;                                                       % Perform basic initialization of the sound driver:
+% % 
+%  try                                                                         % Try with the 'freq'uency we wanted:
+%      pahandle = PsychPortAudio('Open', 9, [], 0, freq, nrchannels);
+%  catch                                                                       % Failed. Retry with default frequency as suggested by device:
+%      fprintf('\nCould not open device at wanted playback frequency of %i Hz. Will retry with device default frequency.\n', freq);
+%      fprintf('Sound may sound a bit out of tune, ...\n\n');
+%      psychlasterror('reset');
+%     pahandle = PsychPortAudio('Open', [], [], 0, [], nrchannels);
+%  end
+%  PsychPortAudio('FillBuffer', pahandle, wavedata);                           % Fill the audio playback buffer with the audio data 'wavedata':
+% %  PsychPortAudio('Volume', pahandle,win.wn_vol);                              % Sets the volume (between 0 and 1)
+%  s = PsychPortAudio('GetStatus', pahandle);                                  % Status of the port, necessary later to defice wheter to start or stop audio
 % 
- InitializePsychSound;                                                       % Perform basic initialization of the sound driver:
-% 
- try                                                                         % Try with the 'freq'uency we wanted:
-     pahandle = PsychPortAudio('Open', 9, [], 0, freq, nrchannels);
- catch                                                                       % Failed. Retry with default frequency as suggested by device:
-     fprintf('\nCould not open device at wanted playback frequency of %i Hz. Will retry with device default frequency.\n', freq);
-     fprintf('Sound may sound a bit out of tune, ...\n\n');
-     psychlasterror('reset');
-    pahandle = PsychPortAudio('Open', [], [], 0, [], nrchannels);
- end
- PsychPortAudio('FillBuffer', pahandle, wavedata);                           % Fill the audio playback buffer with the audio data 'wavedata':
-%  PsychPortAudio('Volume', pahandle,win.wn_vol);                              % Sets the volume (between 0 and 1)
- s = PsychPortAudio('GetStatus', pahandle);                                  % Status of the port, necessary later to defice wheter to start or stop audio
-
 
 %% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % INSTRUCTIONS IN GERMAN
@@ -190,7 +190,7 @@ Eyelink('Command', sprintf('add_file_preamble_text ''%s''', setStr));       % th
 wrect = Screen('Rect', win.hndl);                                           
 Eyelink('Message','DISPLAY_COORDS %d %d %d %d', 0, 0, wrect(1), wrect(2));  % write display resolution to EDF file
 
-ListenChar(2)                                                               % disable MATLAB windows' keyboard listen (no unwanted edits)
+% ListenChar(2)                                                               % disable MATLAB windows' keyboard listen (no unwanted edits)
  
 
 %% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

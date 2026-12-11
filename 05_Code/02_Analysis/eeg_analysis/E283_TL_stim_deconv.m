@@ -3,10 +3,10 @@
 % eeglab
 clear
 E283_params                                 % basic experimental parameters               % 
-p.analysisname  = 'TL_dc_Stim';
+p.analysisname  = 'TL_dc_StimCI_Uninf';
 %model           = 'IM_STcsi';
 % % model           = 'IM_STcsi_Sdxyendampang';
-model           = 'IM_STcsi_Sdxy';
+model           = 'IM_STc_Sdxy';
 if ismac 
     run('/Users/jossando/trabajo/matlab/unfold/init_unfold.m')        
 else
@@ -14,7 +14,7 @@ else
 end   
 %%
 % subject configuration and data
-%{ 
+%%{ 
 for tk = p.subj
     tk
 %  for tk = p.subj;
@@ -91,6 +91,15 @@ for tk = p.subj
     epochevents.angle           = [epochevents.angle,nan(1,length(events.value))];
     epochevents.amp             = [epochevents.amp,nan(1,length(events.value))];
      
+    if any(strfind(p.analysisname,'Uninf'))
+        indxinf = find(epochevents.inst ==1);
+        toelim = [];
+        for tt = 1:length(indxinf)
+            thisstimlat = epochevents.latency(indxinf(tt));
+            toelim = [toelim,find(epochevents.latency>thisstimlat-400 & epochevents.latency<thisstimlat+1000)];
+        end
+        epochevents = struct_elim(epochevents,toelim,2,1);
+    end
     % getting the data in EEGlab format
     [EEG,winrej]            = getDataDeconv(cfg_eeg,epochevents,200,1); 
     mirindx                 = mirrindex({EEG.chanlocs.labels},[cfg_eeg.analysisfolder '/01_Channels/mirror_chans']); 
@@ -131,7 +140,10 @@ for tk = p.subj
         cfgDesign.eventtypes= {'sac','image','stim'};
         cfgDesign.formula   = {'y~1+spl(pxdiff,10)+spl(pydiff,10)',...
                                 'y~1','y~cross*inst'};
- 
+    elseif strcmp(model,'IM_STc_Sdxy')
+        cfgDesign.eventtypes= {'sac','image','stim'};
+        cfgDesign.formula   = {'y~1+spl(pxdiff,10)+spl(pydiff,10)',...
+                                'y~1','y~cross'};
     end
     EEG                 = uf_designmat(EEG,cfgDesign);
     cfgTexp             = [];
@@ -179,7 +191,7 @@ for tk = p.subj
         pyeM        = 9;    pye_pred    = [-fliplr((2.^[-1:4]/2^4)*pyeM) 0 (2.^[-1:4]/2^4)*pyeM];
         
         ufpredict               = uf_predictContinuous(unfold,'predictAt',{{'pxdiff',pxd_pred},{'pydiff',pyd_pred},{'pxend',pxe_pred},{'pyend',pye_pred}});
-    elseif  strcmp(model,'IM_STcsi_Sdxy')  ||  strcmp(model,'IM_STci_Sdxy')      
+    elseif  strcmp(model,'IM_STcsi_Sdxy')  ||  strcmp(model,'IM_STci_Sdxy') ||  strcmp(model,'IM_STc_Sdxy')             
 %         pxdM        = 10;   pxd_pred    = [-fliplr((2.^[-1:4]/2^4)*pxdM) 0 (2.^[-1:4]/2^4)*pxdM];
 %         pydM        = 10;   pyd_pred    = [-fliplr((2.^[-1:4]/2^4)*pydM) 0 (2.^[-1:4]/2^4)*pydM];
          pxdM        = 12;   pxd_pred    = [-pxdM:1.5:pxdM];
@@ -216,6 +228,7 @@ for tk = p.subj
 end
 %
 % run 2nd level stat and save
+np = 2000
 stattype = 'signpermT';
 mc = 'cluster';
 E283_run2nd_save
@@ -232,7 +245,7 @@ end
 if any(strfind(p.analysisname,'mirr'))
     plotBetasTopos(cfg_eeg,result,'mean',pathfig,[-.12  .6 .015],[],1)
 else
-    plotBetasTopos(cfg_eeg,result,'mean',pathfig,[-.2  .7 .05],[],0)
+    plotBetasTopos(cfg_eeg,result,'mean',pathfig,[-0  .1 .005],[],0)
 end
 
 %%
@@ -251,17 +264,27 @@ Bnames         = {'stim_cross'}; Blabels         = {''};
 axLim           = [-.2 .8 -1 1];
 plotBetasChannels(cfg_eeg,'boot_se',result,chnstoPlot,Bnames,Blabels,linecolors,pathfig,axLim,'stim_cross')
 
-chnstoPlot      = {{'C3','C5'},{'C4','C6'},{'FCz','Cz','CPz'}};
-% chnstoPlot      = {{'FCz','Cz','CPz'}};
-%Bnames         = {'image_2_Intercept','stim_3_Intercept','sac_Intercept'} 
-%Blabels        = {'image','touch','saccade'} 
-chnstoPlot      = {{'FCz','Cz','CPz'}}
-Bnames         = {'stim_cross','stim_crossXXinst','stim_inst'} 
-Blabels        = {'cross','crossXinst','inst'} 
-axLim           = [-.2 .7 -1.5 3];
+chnstoPlot      = {{'C1','C3','C5'},{'C2','C4','C6'}};
+
+Bnames         = {'stim_cross','stim_side'} 
+Blabels        = {'cross','side'} 
+axLim           = [-.1 .3 -1.5 3];
 % plotBetasChannels(cfg_eeg,result,chnstoPlot,Bnames,pathfig,axLim,'preTarget')
 lineColors      = cbrewer('qual','Set1',9)
 plotBetasChannels(cfg_eeg,'mean',result,chnstoPlot,Bnames,Blabels,[1 1 1],lineColors,pathfig,axLim,'stimLock_intercepts')
+
+%%
+axLim           = [-.1 .3 -2 2];
+%  Bnames = {result.coeffs(3:10),result.coeffs(3:10),result.coeffs(3:10),result.coeffs(3:10)}
+%  signs1 = [1  -1 0 -1 0 1 0 0;1  -1 0 1 0 -1 0 0;1  1 0 -1 0 -1 0 0;1  1 0 1 0 1 0 0]; 
+ Bnames = {result.coeffs(3:6),result.coeffs(3:6)}
+ signs1 = [1  -1 0 0;1  1 0 0 ]; 
+
+ lineColors      = cbrewer('qual','Set1',9)
+Blabels         = {'UL','UR','CL','CR'};
+Blabels         = {'U','C'};
+ whstat          = [0,0,0,0];
+ ploteffectChannels(cfg_eeg,result,whstat,chnstoPlot,signs1,Bnames,Blabels,zeros(1,7),lineColors,pathfig,axLim,'stimInt')
 
 %%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

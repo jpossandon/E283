@@ -375,8 +375,8 @@ for unin = [0,1]
                  %nb
                  %auxres = fitglm(auxXY,auxY,'Distribution','Binomial')
                  auxXY = [XY(indx,[3,4])];
-                 T = table(auxY,auxXY(:,1),auxXY(:,2),'VariableNames',{'p_ext','cross','subject'});
-                 auxres = fitglme(T,'p_ext ~ cross + (1|subject)','Distribution','Binomial')
+                 T = table(auxY,auxXY(:,1),auxXY(:,2),'VariableNames',{'p_ext','info','subject'});
+                 auxres = fitglme(T,'p_ext ~ info + (1|subject)','Distribution','Binomial')
              else
 
              end
@@ -434,6 +434,6 @@ fh = figure; hold on
      axis([0 600 0 1])
      figsize     = [4.6 4.6*fh.Position(4)/fh.Position(3)];
      
- doimage(fh,fullfile(patheye,'figures'),'pdf',[labs{unin+1} '_pext'],'opengl',figsize,1)
+%  doimage(fh,fullfile(patheye,'figures'),'pdf',[labs{unin+1} '_pext'],'opengl',figsize,1)
 
 end

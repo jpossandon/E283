@@ -96,3 +96,22 @@ result.tntDtoTarg = result.tntDtoTarg./repmat(result.tnt,1,3);
 result.tttDtoTarg = result.tttDtoTarg./repmat(result.ttt,1,3);
 result.nntntDtoTarg = result.nntntDtoTarg./repmat(result.nntnt,1,5);
 result.MntnDtoTarg = result.MntnDtoTarg./repmat(result.Mntn,1,3);
+
+%%
+% nmos to find target
+normNmovs = result.nmovs./repmat(sum(result.nmovs),size(result.nmovs,1),1);
+normNmovs(48,:) = sum(normNmovs(48:end,:));
+normNmovs(49:end,:) = [];
+fh=figure,hold on
+fh.Units = 'centimeters'
+fh.Position = [100 100 4.6 4.6*fh.Position(4)/fh.Position(3)];
+errorbar(0:47,mean(normNmovs,2),std(normNmovs,0,2)./sqrt(size(normNmovs,2)),'Color',[0 0 0],'LineWidth',1)
+plot(0:47,mean(normNmovs,2),'Color',[0 0 0],'LineWidth',2)
+xlabel('# Movements to Target','FontSize',8)
+ylabel('Relative Frequency','FontSize',8)
+set(gca,'FontSize',6,'YTick',0:.02:.1)
+axis([-1 50 0 .1])
+figsize     = [4.6 4.6*fh.Position(4)/fh.Position(3)];
+ doimage(gcf,fullfile(patheye,'figures'),...
+                'pdf',['MovtoTarg'],'300','opengl',figsize,0)
+  

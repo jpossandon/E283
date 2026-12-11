@@ -73,7 +73,7 @@ for tk = p.subj
     epochevents.pxdiff      = [epochevents.pxdiff,nan(1,length(events.value))];  
     epochevents.pydiff      = [epochevents.pydiff,nan(1,length(events.value))];  
     % getting the data in EEGlab format
-    [EEG,winrej] = getDataDeconv(cfg_eeg,epochevents,250,0);  
+    [EEG,winrej] = getDataDeconv(cfg_eeg,epochevents,500,0);  
      mirindx         = mirrindex({EEG.chanlocs.labels},[cfg_eeg.analysisfolder '/01_Channels/mirror_chans']); 
        
     if any(strfind(p.analysisname,'CI'))

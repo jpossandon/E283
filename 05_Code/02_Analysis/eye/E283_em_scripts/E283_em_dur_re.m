@@ -1,5 +1,5 @@
 s=1;
-SUMMARY.lagBINS = [1.5:1:40,inf];
+SUMMARY.lagBINS = [1.5:1:30,inf];
 for ss = subjects
 
     auxdat    = struct_select(data,{'subject'},{['==' num2str(ss)]},2);
@@ -8,6 +8,7 @@ for ss = subjects
     
     SUMMARY.refixpTr(s) =sum(auxdat.refix & ~lastfix)./length(unique(auxdat.trial));
     SUMMARY.revisitpTr(s) =sum(auxdat.revisit>0 & ~lastfix)./length(unique(auxdat.trial));
+     SUMMARY.revisitTr(s) =sum(auxdat.revisit>0 & lastfix)./length(unique(auxdat.trial));
     
     SUMMARY.newpTr(s) =sum(~auxdat.refix & ~lastfix & auxdat.start>0 & auxdat.revisit==0)./length(unique(auxdat.trial));
    
@@ -18,23 +19,32 @@ for ss = subjects
     SUMMARY.prerefixMdur(s)             = mean(auxdat.dur(preonlyrefix));
     
     revisit                             = find(auxdat.revisit>0 & auxdat.type==1 & ~lastfix);
+    revisitT                            = find(auxdat.revisit>0 & auxdat.type==1 & lastfix & auxdat.onTarg==1);
     
     prerevisit                          = revisit-2;
+    prerevisitT                          = revisitT-2;
+%     torevisitT                          = revisitT-4;
     prerevisitLag                       = auxdat.revisit(revisit);
     prerevisitLag(auxdat.type(prerevisit)~=1) = [];
     prerevisit(auxdat.type(prerevisit)~=1)    = [];
     
     
     SUMMARY.revisitfixMdur(s)           = mean(auxdat.dur(revisit));
-    SUMMARY.revisitfixMdur(s)           = mean(auxdat.dur(prerevisit));
+    SUMMARY.revisitTfixMdur(s)           = mean(auxdat.dur(revisitT));
+    SUMMARY.prerevisitTfixMdur(s)           = mean(auxdat.dur(prerevisitT));
+  %  SUMMARY.torevisitTfixMdur(s)           = mean(auxdat.dur(torevisitT));
+%     SUMMARY.prerevisitfixMdur(s)        = mean(auxdat.dur(prerevisit));
     SUMMARY.torevisitfixMdur(s)         = mean(auxdat.dur(auxdat.torevisit>0));
+     SUMMARY.torevisitTfixMdurEnd(s)           = mean(auxdat.dur(auxdat.torevisit>0 & auxdat.type==1 & auxdat.orderPreT==2));
+
     auxprerevisit                       = zeros(1,length(auxdat.dur));
     auxprerevisit(prerevisit)           = 1;
     SUMMARY.fixdurnoreMdur(s)           = mean(auxdat.dur(~auxdat.torefix & ...
                                             ~auxdat.refix & ~lastfix & auxdat.type==1 & ...
                                             ~auxdat.revisit & auxdat.start>0 & ~auxprerevisit));
     %revisit by lag                                    
-    SUMMARY.revisitpLag(s,:)            = histc(auxdat.revisit(revisit),SUMMARY.lagBINS);                 
+    SUMMARY.revisitpLag(s,:)            = histc(auxdat.revisit(revisit),SUMMARY.lagBINS);
+    SUMMARY.revisitpTLag(s,:)            = histc(auxdat.revisit(revisitT),SUMMARY.lagBINS);
     for lag = 2:5
        SUMMARY.revisitpLagMdur(s,lag-1)    = mean(auxdat.dur(auxdat.revisit == lag & ~lastfix & auxdat.type==1));
        SUMMARY.prerevisitpLagMdur(s,lag-1) = mean(auxdat.dur(prerevisit(prerevisitLag== lag)));
@@ -104,8 +114,8 @@ xlabel('Reaction Time (s)','FontSize',12)
 ylabel('# refix/revisit per trial','FontSize',12)
 title(sprintf('N = %d',Ns),'FontSize',12)
 tightfig
-doimage(gcf,fullfile(patheye,'figures'),...
-             'tiff',['corrRT_refix_revisit_' namegr],[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%              'tiff',['corrRT_refix_revisit_' namegr],[],1)
 
 %%
 % figure correlation between refix nd revisit
@@ -121,26 +131,39 @@ xlabel('Reaction Time (s)','FontSize',12)
 ylabel('Reaction Time (s)','FontSize',12)
 title(sprintf('N = %d',Ns),'FontSize',12)
 tightfig
-doimage(gcf,fullfile(patheye,'figures'),...
-              'tiff',['corrrefix_revisit_' namegr],[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%               'tiff',['corrrefix_revisit_' namegr],[],1)
 
 %%
 % revisit per lag
-figure, hold on
+fh=figure, hold on
+fh.Units = 'centimeters'
+fh.Position = [100 100 4.6 4.6*fh.Position(4)/fh.Position(3)];
 
-plot(SUMMARY.lagBINS+unique(diff(SUMMARY.lagBINS(1:end-1)))/2,SUMMARY.revisitpLag./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)),...
-    'Color',[.7 .7 .7])
-plot(SUMMARY.lagBINS+unique(diff(SUMMARY.lagBINS(1:end-1)))/2,mean(SUMMARY.revisitpLag./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS))),'-',...
-    'Color',[0 0 0],'LineWidth',3,'MarkerSize',12)
+% plot(SUMMARY.lagBINS+unique(diff(SUMMARY.lagBINS(1:end-1)))/2,SUMMARY.revisitpLag./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)),...
+%     'Color',[.7 .7 .7])
+%mean(SUMMARY.revisitpTLag(:,1:end-1)./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)-1))./(mean(SUMMARY.revisitpTLag(:,1:end-1)./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)-1))+mean(SUMMARY.revisitpLag(:,1:end-1)./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)-1)))
+errorbar(SUMMARY.lagBINS(1:end-1)+unique(diff(SUMMARY.lagBINS(1:end-1)))/2,mean(SUMMARY.revisitpLag(:,1:end-1)./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)-1)),std(SUMMARY.revisitpLag(:,1:end-1)./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)-1),0,1)./sqrt(size(SUMMARY.revisitpLag,1)),...
+    'Color',[0 0 0],'LineWidth',1,'MarkerSize',12)
+plot(SUMMARY.lagBINS(1:end-1)+unique(diff(SUMMARY.lagBINS(1:end-1)))/2,(mean(SUMMARY.revisitpTLag(:,1:end-1)./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)-1))+mean(SUMMARY.revisitpLag(:,1:end-1)./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)-1)))./48,...
+    'Color',[0.7 0.7 0.7],'LineWidth',1,'MarkerSize',12)
+errorbar(SUMMARY.lagBINS(1:end-1)+unique(diff(SUMMARY.lagBINS(1:end-1)))/2,mean(SUMMARY.revisitpTLag(:,1:end-1)./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)-1)),std(SUMMARY.revisitpTLag(:,1:end-1)./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS)-1),0,1)./sqrt(size(SUMMARY.revisitpTLag,1)),...
+    'Color',[0 0 0],'LineWidth',1,'MarkerSize',12)
 plot(SUMMARY.lagBINS+unique(diff(SUMMARY.lagBINS(1:end-1)))/2,mean(SUMMARY.revisitpLag./repmat(SUMMARY.nT',1,length(SUMMARY.lagBINS))),'.',...
     'Color',[1 0 0],'LineWidth',3,'MarkerSize',8)
-set(gca,'XTick',[[2:5],10:10:40],...
-     'FontSize',10)
-axis([0 40 0 .25])
-xlabel('Revisit lag','FontSize',12)
-ylabel('revisit pre trial','FontSize',12)
-title(sprintf('N = %d',Ns),'FontSize',12)
-tightfig
+set(gca,'XTick',[[2:5],10:10:30],'YTick',[0:.05:.2],...
+     'FontSize',6)
+axis([0 30 0 .2])
+xlabel('Revisit lag','FontSize',8)
+ylabel('revisit pre trial','FontSize',8)
+title(sprintf('N = %d',Ns),'FontSize',8)
+% tightfig
+figsize     = [4.6 4.6*fh.Position(4)/fh.Position(3)];
+doimage(gcf,fullfile(patheye,'figures'),...
+                'pdf',['revisitlag'],'300','opengl',figsize,0)
+ ylim([0 .06])
+            doimage(gcf,fullfile(patheye,'figures'),...
+                'pdf',['revisitlagzoom'],'300','opengl',figsize,0)
 % doimage(gcf,fullfile(patheye,'figures'),...
 %              'tiff',['revisitlag_' namegr],[],1)
         
@@ -162,8 +185,8 @@ axis([.5 5.5 0 400])
 set(gca,'FontSize',10,'XTick',1:length(labels),'XTickLabel',labels)
 ylabel('Fixation duration (ms)','FontSize',12)
 tightfig
-doimage(gcf,fullfile(patheye,'figures'),...
-            'tiff',['fixdurs_' namegr],[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%             'tiff',['fixdurs_' namegr],[],1)
 
 %%
 % figure fixation duration at different event orders
@@ -184,8 +207,8 @@ xlabel('Event order','FontSize',12)
 ylabel('Fixation duration (ms)','FontSize',12)
 title(sprintf('N = %d',Ns),'FontSize',12)
 tightfig
-doimage(gcf,fullfile(patheye,'figures'),...
-              'tiff',['fixdurperEO_' namegr],[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%               'tiff',['fixdurperEO_' namegr],[],1)
 
 %%
 % figure fixation duration at different event orders pre T
@@ -208,8 +231,8 @@ ylabel('Fixation duration (ms)','FontSize',8)
 % title(sprintf('N = %d',Ns),'FontSize',12)
 % tightfig
 figsize     = [4.6 4.6*fh.Position(4)/fh.Position(3)];
-doimage(fh,fullfile(patheye,'figures'),...
-                'pdf',['fixdurperOPT_' namegr],'painters',figsize,1)
+% doimage(fh,fullfile(patheye,'figures'),...
+%                 'pdf',['fixdurperOPT_' namegr],'painters',figsize,1)
            
 %%
 % saccade amplitude at different event orders pre T
@@ -232,8 +255,8 @@ ylabel('Saccade Amplitude (\circ)','FontSize',8)
 % title(sprintf('N = %d',Ns),'FontSize',12)
 % tightfig
 figsize     = [4.6 4.6*fh.Position(4)/fh.Position(3)];
-doimage(fh,fullfile(patheye,'figures'),...
-                'pdf',['sacampperOPT_' namegr],'painters',figsize,1)
+% doimage(fh,fullfile(patheye,'figures'),...
+%                 'pdf',['sacampperOPT_' namegr],'painters',figsize,1)
                        
 %%
 %% 
@@ -268,8 +291,8 @@ xlabel('Event order','FontSize',12)
 ylabel('Fixation duration (ms)','FontSize',12)
 title(sprintf('N = %d',Ns),'FontSize',12)
 tightfig
-doimage(gcf,fullfile(patheye,'figures'),...
-                'tiff',['fixdurperOPTpertype_' namegr],[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%                 'tiff',['fixdurperOPTpertype_' namegr],[],1)
 
 %%
 % figure fixation duration at different revisit lags and the duration of the fixation before 
@@ -301,5 +324,5 @@ set(gca,'FontSize',10,'XTick',[1:5,7:11,13:17,19],'XTickLabel',{'2','3','4','5',
 ylabel('Fixation duration (ms)','FontSize',12)
 xlabel('Duration revisit at lag          Duration pre-revisit at lag         Duration to-revisit at lag')
 tightfig
-  doimage(gcf,fullfile(patheye,'figures'),...
-               'tiff',['fixdursrevisit_' namegr],[],1)
+%   doimage(gcf,fullfile(patheye,'figures'),...
+%                'tiff',['fixdursrevisit_' namegr],[],1)

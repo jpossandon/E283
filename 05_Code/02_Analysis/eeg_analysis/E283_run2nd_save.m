@@ -2,10 +2,10 @@ load(cfg_eeg.chanfile)
 if ~isempty(stimBspl)
     % this one was for 1d splines
        % this one works for 2d not sure if for 1d
-    if any(strfind(model,'2D'))
+    if any(strfind(model,'2D')) | any(strfind(model,'2d')) 
      coeffs_spl             = strcat([ufpredict.param.event]','_',...
                              strrep(strrep(strrep({ufpredict.param.name},':','XX'),'(',''),')','')','_',...
-                             regexprep(mat2cell(num2str(cell2mat({ufpredict.param.value}')),ones(1,length(ufpredict.param)),17), '\s+', '_'));
+                             regexprep(mat2cell(num2str(cell2mat({ufpredict.param.value}')),ones(1,length(ufpredict.param)),16), '\s+', '_'));
     else
       coeffs_spl      = strcat([ufpredict.param.event]','_',strrep(strrep(strrep({ufpredict.param.name},':','XX'),'(',''),')','')','_',num2str([ufpredict.param.value]'));
     end  

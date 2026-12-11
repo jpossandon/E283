@@ -42,8 +42,8 @@ title('M')
 caxis([100 300])
 cmap = cmocean('thermal');
 colormap(cmap)
-doimage(gcf,fullfile(patheye,'figures'),...
-              'tiff',['T1durperT2pos_' namegr],[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%               'tiff',['T1durperT2pos_' namegr],[],1)
 
 %%
 % DISTANCE TO TARGET VS TIME TO TARGET PER ORDER
@@ -62,6 +62,7 @@ xlabel('Distance to target')
 ylabel('Time to target')
 %%
 % order pre targer per distance to target normalized per distancepooled
+binsiz      = 1;
 degbins     = 0:binsiz:30;
 resDtotarg  = [];
 auxdat     = struct_select(data,{'type'},{'==1'},2);
@@ -118,6 +119,7 @@ for ss = 1:length(subjects)
     dur1dist3(:,ss)  = accumarray(BIN3(indxuse3)',fix1dur(indxuse3),[length(N1)-1 1],@mean);
     dur1dist4(:,ss)  = accumarray(BIN4(indxuse4)',fix1dur(indxuse4),[length(N1)-1 1],@mean);
     dur12dist2(:,ss)  = accumarray(BIN2(indxuse2)',fix1fix2dur(indxuse2),[length(N1)-1 1],@mean);
+    dur123dist3(:,ss)  = accumarray(BIN3(indxuse3)',fix1fix3dur(indxuse3),[length(N1)-1 1],@mean);
     dur1dist12(:,:,ss)  = accumarray([BIN1(indxuse12)',BIN2(indxuse12)'],fix1dur(indxuse12),[length(N1)-1 length(N2)-1],@mean);
     dur2dist12(:,:,ss)  = accumarray([BIN1(indxuse12)',BIN2(indxuse12)'],fix2dur(indxuse12),[length(N1)-1 length(N2)-1],@mean);
     
@@ -136,6 +138,7 @@ dur1dist3(dur1dist3==0) = NaN;
 dur2dist2(dur2dist2==0) = NaN;
 dur3dist3(dur3dist3==0) = NaN;
 dur1dist4(dur1dist4==0) = NaN;
+dur123dist3(dur123dist3==0) = NaN;
 dur1dist12( dur1dist12==0)= NaN;
 dur2dist12( dur2dist12==0)= NaN;
 dur12dist12( dur12dist12==0)= NaN;
@@ -149,13 +152,15 @@ h(4) = errorbar(edgesrho(1:end-1)+binsiz/2,nanmean(dur1dist4,2),nanstd(dur1dist4
 h(5) = errorbar(edgesrho(1:end-1)+binsiz/2,nanmean(dur12dist2,2),nanstd(dur12dist2,0,2)./sqrt(sum(~isnan(dur12dist2),2)));
 h(6) = errorbar(edgesrho(1:end-1)+binsiz/2,nanmean(dur2dist2,2),nanstd(dur2dist2,0,2)./sqrt(sum(~isnan(dur2dist2),2)));
 h(7) = errorbar(edgesrho(1:end-1)+binsiz/2,nanmean(dur2dist3,2),nanstd(dur2dist3,0,2)./sqrt(sum(~isnan(dur2dist3),2)));
+h(8) = errorbar(edgesrho(1:end-1)+binsiz/2,nanmean(dur123dist3,2),nanstd(dur123dist3,0,2)./sqrt(sum(~isnan(dur123dist3),2)));
 xlabel('Distance to target')
 ylabel('Fixation duration')
-ll =legend(h,{'dist -1 dur -1','dist -2 dur -1','dist -3 dur -1','dist -4 dur -1','dist -2 dur -1+2','dist -2 dur -2','dist -3 dur -2'},'Location','East')
-ll.Position = [0.6 0.5 0.25 0.2];
-% doimage(gcf,fullfile(patheye,'figures'),...
-%               'tiff',['fixdurperTdist_' namegr],'600','painters',[],1)
+ll =legend(h,{'dist -1 dur -1','dist -2 dur -1','dist -3 dur -1','dist -4 dur -1','dist -2 dur -1+2','dist -2 dur -2','dist -3 dur -2','dist -3 dur 1+2+3'},'Location','EastOutside')
+%ll.Position = [0.6 0.5 0.25 0.2];
+%  doimage(gcf,fullfile(patheye,'figures'),...
+%                'tiff',['fixdurperTdist_' namegr],'600','painters',[],1)
 
+%%
 % 2D COLORPLOT OF FIXATION DURATION AGAINST DISTANCE TO TARGET -1 AND -2
 figure,imagesc(edgesrho(1:end-1)+binsiz/2,edgesrho(1:end-1)+binsiz/2,nanmean(dur1dist12,3))
 axis xy
@@ -165,8 +170,8 @@ xlabel('-2 Distance to target (degree)')
 caxis([0 350])
 colormap jet,colorbar
 title('Duration 1')
-doimage(gcf,fullfile(patheye,'figures'),...
-           'tiff',['Dur1perDtoTatg12'],'600','painters',[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%            'tiff',['Dur1perDtoTatg12'],'600','painters',[],1)
 
 % 2D COLORPLOT OF FIXATION DURATION -2 AGAINST DISTANCE TO TARGET -1 AND -2
 figure,imagesc(edgesrho(1:end-1)+binsiz/2,edgesrho(1:end-1)+binsiz/2,nanmean(dur2dist12,3))
@@ -176,8 +181,8 @@ xlabel('-2 Distance to target (degree)')
 caxis([0 350])
 colormap jet,colorbar
 title('Duration 2')
-doimage(gcf,fullfile(patheye,'figures'),...
-       'tiff',['Dur2perDtoTatg12'],'600','painters',[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%        'tiff',['Dur2perDtoTatg12'],'600','painters',[],1)
    
 % 2D COLORPLOT OF FIXATION DURATION -1 + -2 AGAINST DISTANCE TO TARGET -1 AND -2
 figure,imagesc(edgesrho(1:end-1)+binsiz/2,edgesrho(1:end-1)+binsiz/2,nanmean(dur12dist12,3))
@@ -187,8 +192,8 @@ xlabel('-2 Distance to target (degree)')
 caxis([0 600])
 colormap jet,colorbar
 title('Duration 1+2')
-doimage(gcf,fullfile(patheye,'figures'),...
-               'tiff',['Dur12perDtoTatg12'],'600','painters',[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%                'tiff',['Dur12perDtoTatg12'],'600','painters',[],1)
 
 % 2D COLORPLOT OF AVERAGE N PER DISTANCE TO TARGET -1 AND -2
 
@@ -198,8 +203,8 @@ ylabel('-1 Distance to target (degree)')
 xlabel('-2 Distance to target (degree)')
 colormap jet,colorbar
 title('N')
-doimage(gcf,fullfile(patheye,'figures'),...
-   'tiff',['NperDtoTatg12'],'600','painters',[],1)
+% doimage(gcf,fullfile(patheye,'figures'),...
+%    'tiff',['NperDtoTatg12'],'600','painters',[],1)
 
 %%
 % all fixation duration in color scale agains distance to target -1 and -2
@@ -236,8 +241,8 @@ hc = colorbar('colormap',cmap,'XTick',0:1/(clim/100):1,'XTickLabel',[0:100:clim]
 axis([0 15 0 5])
  xlabel('Distance to Target fix(-1)')
 ylabel('Ratio Distance to Target fix(-1)/fix(-2)')
- doimage(gcf,fullfile(patheye,'figures'),...
-             'tiff',['T1durperT1T2dist_' namegr],'600','painters',[],1)
+%  doimage(gcf,fullfile(patheye,'figures'),...
+%              'tiff',['T1durperT1T2dist_' namegr],'600','painters',[],1)
 %%
 % fixation duration t1 and t2 according to position in the grid with
 % respcet to the target
@@ -282,5 +287,5 @@ ylim([100 300])
 set(gca,'XTick',xpos,'XTickLabel',{'T2onT','T2nextT','T2far'})
 ylabel('Fixation duration (ms)')    
 legend(hh,{'T1','T2'})
- doimage(gcf,fullfile(patheye,'figures'),...
-             'tiff',['T1T2durperT1T2dist_' namegr],[],1)
+%  doimage(gcf,fullfile(patheye,'figures'),...
+%              'tiff',['T1T2durperT1T2dist_' namegr],[],1)

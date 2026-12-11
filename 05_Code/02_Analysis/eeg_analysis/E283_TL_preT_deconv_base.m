@@ -3,7 +3,7 @@
 % eeglab
 clear
 E283_params                                  % basic experimental parameters               %
-p.analysisname  = 'TL_dc_preT';
+p.analysisname  = 'TL_dc_preT';  
 if ismac
     run('/Users/jossando/trabajo/matlab/unfold/init_unfold.m')
 else
@@ -12,10 +12,11 @@ end
 
 
  model = 'F_2dsplvec_IM_STsc_eff';
+%   model = 'S_2dsplvec_IM_STsc_eff';
 % model = 'F_2dsplvec_2dsplend_orderPrecat_IM_STsc_eff';
 % model = 'F_2Dsplvec_orderPrecat_IM_STsc_eff';
 % model = 'F_orderPrecat_spldiffxy_IM_STsc_eff';
-% model = 'F_orderPrecat_DToTargspl_DToTargspl2_spldiffxy_IM_STsc_eff';
+% model = 'F_orderPrecat a_DToTargspl_DToTargspl2_spldiffxy_IM_STsc_eff';
 % model = 'F_T0_Tx_DToTargspl_spldiffxy_IM_STsc_eff';
 % model = 'F_T0_T1_Tx_DToTargspl_spldiffxy_IM_STsc_eff';
 % model = 'F_T0_T1_T2_Tx_DToTargspl_spldiffxy_IM_STsc_eff';
@@ -28,7 +29,7 @@ if ismac
 else
     load('/Users/jpo/trabajo/E283/07_Analysis/03_Eye/eyedata/alleyedataFULLevidence')
 end
-for tk = p.subj
+for tk = 7%[7,11,12,15,19,22,20,21,23,24,26,27,p.subj]
     tk
     %  for tk = p.subj;
     % tk = str2num(getenv('SGE_TASK_ID'));
@@ -45,35 +46,26 @@ for tk = p.subj
         'filename',filename,...
         'EDFname',filename,...
         'event',[filename '.vmrk'],...
-        'clean_name','final',...
+        'clean_name','final2',...
         'analysisname',p.analysisname);    % single experiment/session parameters
     
     % get relevant epochevents
     load([cfg_eeg.eyeanalysisfolder cfg_eeg.filename 'eye.mat'])            % eyedata
     % check eyedad is the same as full data
-    normev = std(data.evidence(1,data.subject==tk & data.type==1));
-    if length(eyedata.events.start)~=sum(data.subject==tk)
-        error('data individual subject file not equal to the one from all')
-    else
-        eyedata.events.evidence = data.evidence(1,data.subject==tk);%./normev;
-        eyedata.events.evidence2 = data.evidence(2,data.subject==tk);%./normev;
-        eyedata.events.evidence3 = data.evidence(3,data.subject==tk);%./normev;
-        eyedata.events.evidence4 = data.evidence(4,data.subject==tk);%./normev;
-    end
-    nmovs = 40;
+   
     eyedata.events.nextToTarg = any([eyedata.events.nextToTargH;eyedata.events.nextToTargV;eyedata.events.nextToTargD]);
-    [trl,events]           = define_event(cfg_eeg,eyedata,1,{'&origstart','>0';'orderPreT',['<' num2str(nmovs)]},...
-        [800 100],{-1,2,'origstart','>0';-2,1,'origstart','>0'});
+    [trl,events]           = define_event(cfg_eeg,eyedata,1,{'&origstart','>0';'onTarg','==0'},...
+        [800 100],{-1,2,'origstart','>0'});
 %     events.DToTarg = events.DToTarg./45; 
 %     events.DToTarg2 = zeros(1,length(events.DToTarg)); 
 %     events.DToTarg2(3:3:end) = events.DToTarg(1:3:end);
-    events.onTarg(2:3:end)  = events.onTarg(1:3:end);
+%     events.onTarg(2:3:end)  = events.onTarg(1:3:end);
 %     events.DToTarg(2:3:end) = events.DToTarg(1:3:end);  
 %     events.DToTarg2(2:3:end) = events.DToTarg(1:3:end); this is not ready for saccades 
      
 
     
-    events = struct_elim(events,[1:3:length(events.type)],2);
+%     events = struct_elim(events,[1:3:length(events.type)],2);
 %     events.amp(2:2:end)     = events.amp(1:2:end);
     
     epochevents             = [];
@@ -81,28 +73,14 @@ for tk = p.subj
       epochevents.dur         = events.dur;
     epochevents.type        = cell(1,length(events.start));
      epochevents.trial      = events.trial;
-    epochevents.orderPreT   =  events.orderPreT;
+%     epochevents.orderPreT   =  events.orderPreT;
 %     epochevents.DToTarg     = events.DToTarg;
 %     epochevents.DToTarg2     = events.DToTarg2;
 %    
-   if strcmp(model,'F_2dsplvec_2dsplend_orderPrecat_IM_STsc_eff') || strcmp(model,'F_orderPrecat_spldiffxy_IM_STsc_eff') ||...
-           strcmp(model,'F_2dsplvec_orderPrecat_IM_STsc_eff') || strcmp(model,'F_orderPrecat_DToTargspl_DToTargspl2_spldiffxy_IM_STsc_eff') || ...
-           strcmp(model,'F_2dsplvec_IM_STsc_eff')
-         epochevents.type(events.type==1 & events.orderPreT>=0)   = repmat({'fixpre'},1,sum(events.type==1 & events.orderPreT>=0));
-   elseif strcmp(model,'F_T0_Tx_DToTargspl_spldiffxy_IM_STsc_eff')
-         epochevents.type(events.type==1 & events.orderPreT==0) = repmat({'fixpreT0'},1,sum(events.type==1 & events.orderPreT==0));
-%         epochevents.type(events.type==1 & events.orderPreT==1 & events.onTarg)    = repmat({'fixpreT1onTarg'},1,sum(events.type==1  & events.orderPreT==1 & events.onTarg));
-        epochevents.type(events.type==1 & events.orderPreT>0)   = repmat({'fixpre'},1,sum(events.type==1 & events.orderPreT>0));
-    elseif strcmp(model,'F_T0_T1_Tx_DToTargspl_spldiffxy_IM_STsc_eff') || strcmp(model,'F_T0_T1_Tx_DToTargspl_2Dsplvec_IM_STsc_eff')
-         epochevents.type(events.type==1 & events.orderPreT==0) = repmat({'fixpreT0'},1,sum(events.type==1 & events.orderPreT==0));
-        epochevents.type(events.type==1 & events.orderPreT==1)   = repmat({'fixpreT1'},1,sum(events.type==1 & events.orderPreT==1));
-        epochevents.type(events.type==1 & events.orderPreT>1)   = repmat({'fixpre'},1,sum(events.type==1 & events.orderPreT>1));
-   elseif strcmp(model,'F_T0_T1_T2_Tx_DToTargspl_spldiffxy_IM_STsc_eff') 
-         epochevents.type(events.type==1 & events.orderPreT==0) = repmat({'fixpreT0'},1,sum(events.type==1 & events.orderPreT==0));
-        epochevents.type(events.type==1 & events.orderPreT==1)   = repmat({'fixpreT1'},1,sum(events.type==1 & events.orderPreT==1));
-        epochevents.type(events.type==1 & events.orderPreT==2)   = repmat({'fixpreT2'},1,sum(events.type==1 & events.orderPreT==2));
-        epochevents.type(events.type==1 & events.orderPreT>2)   = repmat({'fixpre'},1,sum(events.type==1 & events.orderPreT>2));
-     
+   if strcmp(model,'F_2dsplvec_IM_STsc_eff')
+         epochevents.type(events.type==1)   = repmat({'fixpre'},1,sum(events.type==1));
+   elseif strcmp(model,'S_2dsplvec_IM_STsc_eff')
+         epochevents.type(events.type==2)   = repmat({'sacpre'},1,sum(events.type==2));
    end
     
     
@@ -123,11 +101,13 @@ for tk = p.subj
     
     if strncmp(model,'F_',2)
         epochevents = struct_elim(epochevents,[1:2:length(epochevents.type)],2);
+    elseif strncmp(model,'S_',2)
+        epochevents = struct_elim(epochevents,[2:2:length(epochevents.type)],2);
     end
     
-    if any(epochevents.orderPreT==nmovs)
-        epochevents = struct_elim(epochevents,find(epochevents.orderPreT==nmovs),2);
-    end
+%     if any(epochevents.orderPreT==nmovs)
+%         epochevents = struct_elim(epochevents,find(epochevents.orderPreT==nmovs),2);
+%     end
         
     
     [trl,events]            = define_event(cfg_eeg,eyedata,'ETtrigger',{'value','>0'},[1500 900]);
@@ -158,7 +138,7 @@ for tk = p.subj
     epochevents.pyend       = [epochevents.pyend,nan(1,length(events.value))];
     epochevents.pxdiff      = [epochevents.pxdiff,nan(1,length(events.value))];
     epochevents.pydiff      = [epochevents.pydiff,nan(1,length(events.value))];
-    epochevents.orderPreT       = [epochevents.orderPreT nan(1,length(events.value))];
+%     epochevents.orderPreT       = [epochevents.orderPreT nan(1,length(events.value))];
 %     epochevents.amp             = [epochevents.amp,nan(1,length(events.value))];
 %     epochevents.DToTarg        = [epochevents.DToTarg,nan(1,length(events.value))];
 %     epochevents.DToTarg2        = [epochevents.DToTarg2,nan(1,length(events.value))];
@@ -169,7 +149,7 @@ for tk = p.subj
 %     elseif any(strfind(model,'F_'))
 %         epochevents = struct_elim(epochevents,find(ismember(epochevents.trial,epochevents.trial(strcmp(epochevents.type,'fixpreT1onTarg')))),2);
 %     end
-    [EEG,winrej]    = getDataDeconv(cfg_eeg,epochevents,500,1);
+    [EEG,winrej]    = getDataDeconv(cfg_eeg,epochevents,250,1);
     mirindx         = mirrindex({EEG.chanlocs.labels},[cfg_eeg.analysisfolder '/01_Channels/mirror_chans']);
     
     
@@ -180,8 +160,10 @@ for tk = p.subj
         cfgDesign.formula   = {'y ~1+2dspl(pxdiff,pydiff,8)+2dspl(pxend,pyend,8)+cat(orderPreT)','y~1','y~cross*inst*side'};
     elseif strcmp(model,'F_2dsplvec_IM_STsc_eff')
         cfgDesign.eventtypes = {'fixpre','image','stim'};
-        cfgDesign.formula   = {'y ~1+2dspl(pxdiff,pydiff,8)','y~1','y~cross*inst*side'};
-   
+        cfgDesign.formula   = {'y ~1+2dspl(pxdiff,pydiff,10)','y~1','y~cross*inst*side'};
+   elseif strcmp(model,'S_2dsplvec_IM_STsc_eff')
+        cfgDesign.eventtypes = {'sacpre','image','stim'};
+        cfgDesign.formula   = {'y ~1+2dspl(pxdiff,pydiff,10)','y~1','y~cross*inst*side'};
     elseif  strcmp(model,'F_2dsplvec_orderPrecat_IM_STsc_eff')
         cfgDesign.eventtypes = {'fixpre','image','stim'};
         cfgDesign.formula   = {'y ~1+2dspl(pxdiff,pydiff,10)+cat(orderPreT)','y~1','y~cross*inst*side'}; 
@@ -210,7 +192,7 @@ for tk = p.subj
     
     EEG                 = uf_designmat(EEG,cfgDesign);
     cfgTexp             = [];
-    cfgTexp.timelimits  = [-.8,.8];tic
+    cfgTexp.timelimits  = [-1,1];tic
     EEG                 = uf_timeexpandDesignmat(EEG,cfgTexp);toc
     EEG                 = uf_continuousArtifactExclude(EEG,struct('winrej',winrej));
     EEG                 = uf_glmfit(EEG);
@@ -218,7 +200,7 @@ for tk = p.subj
     unfold              = uf_condense(EEG);
     
     mkdir(fullfile(cfg_eeg.eeganalysisfolder,cfg_eeg.analysisname,model,'glm'))
-    save(fullfile(cfg_eeg.eeganalysisfolder,cfg_eeg.analysisname,model,'glm',[cfg_eeg.sujid,'_',model]),'unfold')
+    save(fullfile(cfg_eeg.eeganalysisfolder,cfg_eeg.analysisname,model,'glm',[cfg_eeg.sujid,'_',model]),'unfold','-v7.3')
     clear unfold
 end
 %}
@@ -226,7 +208,9 @@ end
 % %2nd level analysis
 
 if ismac
-    cfg_eeg             = eeg_etParams_E283('expfolder','/Users/jossando/trabajo/E283/','analysisname', p.analysisname); % this is just to being able to do analysis at work and with my laptop
+%     cfg_eeg             = eeg_etParams_E283('expfolder','/Users/jossando/trabajo/E283/','analysisname', p.analysisname); % this is just to being able to do analysis at work and with my laptop
+     cfg_eeg             = eeg_etParams_E283('expfolder','/Volumes/LEMUR/trabajo/E283/','analysisname', p.analysisname); % this is just to being able to do analysis at work and with my laptop
+
 else
     cfg_eeg             = eeg_etParams_E283('expfolder','/Users/jpo/trabajo/E283/','analysisname', p.analysisname);
 end
@@ -234,24 +218,30 @@ end
 stimB = [];
 
 %  model               = 'S_preT_onT_T0_T1_T2_T3_pre_xdifspl_IM_STsc';
-bslcor      = [-.8 -.4];
+bslcor      = [];
 %  bslcor      = [];
 stimSpl     = [];
 stimBspl    = [];
 ufpredict   = [];
 
-for tk = p.subj
+for tk = [6,7,11,12,15,19,22,20,21,23,24,26,27,p.subj]
+    tk
     cfg_eeg             = eeg_etParams_E283(cfg_eeg,'sujid',sprintf('s%02dvs',tk));
+    clear unfold
     load(fullfile(cfg_eeg.eeganalysisfolder,cfg_eeg.analysisname,model,'glm',[cfg_eeg.sujid,'_',model]),'unfold')
    
     
-    if  strcmp(model,'F_2dsplvec_2dsplend_orderPrecat_IM_STsc_eff') || strcmp(model,'F_orderPrecat_spldiffxy_IM_STsc_eff') || ...
+    if  strcmp(model,'F_2dsplvec_2dsplend_orderPrecat_IM_STsc_eff') || strcmp(model,'F_2dsplvec_IM_STsc_eff') || ...
             strcmp(model,'F_orderPrecat_DToTargspl_DToTargspl2_spldiffxy_IM_STsc_eff') || strcmp(model,'F_T0_Tx_DToTargspl_spldiffxy_IM_STsc_eff') || ...
             strcmp(model,'F_T0_T1_Tx_DToTargspl_spldiffxy_IM_STsc_eff') || strcmp(model,'F_T0_T1_T2_Tx_DToTargspl_spldiffxy_IM_STsc_eff')
           pxd_pred    = -6:1.5:6;   pyd_pred    = -6:1.5:6;
           pxe_pred    = -12:3:12;   pye_pred    = -12:3:12;
           pDToTatg = [.5:.5:8];
-        if  strcmp(model,'F_2dsplvec_2dsplend_orderPrecat_IM_STsc_eff')  
+        if  strcmp(model,'F_2dsplvec_IM_STsc_eff')  
+            ufpredict               = uf_predictContinuous(unfold,'predictAt',...
+                {{'pxdiffpydiff',pxd_pred,pyd_pred}});
+        end
+          if  strcmp(model,'F_2dsplvec_2dsplend_orderPrecat_IM_STsc_eff')  
             ufpredict               = uf_predictContinuous(unfold,'predictAt',...
                 {{'pxdiffpydiff',pxd_pred,pyd_pred},{'pxendpyend',pxe_pred,pye_pred}});
         end
@@ -278,7 +268,14 @@ for tk = p.subj
         
        end
     end
-    
+    if  strcmp(model,'S_2dsplvec_IM_STsc_eff')
+       pxd_pred    = -6:1.5:6;   pyd_pred    = -6:1.5:6;
+        
+        if  strcmp(model,'S_2dsplvec_IM_STsc_eff')  
+            ufpredict               = uf_predictContinuous(unfold,'predictAt',...
+                {{'pxdiffpydiff',pxd_pred,pyd_pred}});
+        end 
+    end
   
     % remove splines from coefficients estimates
     if any(strfind(model,'spl'))
@@ -310,7 +307,7 @@ end
 % run 2nd level stat and save
 stattype = 'signpermT';
 mc = 'cluster';
-np= 1000
+np= 100
  E283_run2nd_save
 
 %%
@@ -389,8 +386,9 @@ end
 if any(strfind(p.analysisname,'mirr'))
     plotSplinesTopos(cfg_eeg,resultSplines,'mean',pathfig,[-.3  .6 .05],[],1,0)
 else
-    plotSplinesTopos2D(cfg_eeg,resultSplines,'mean',pathfig,[-.2  .4 .005],[-7 7],0,0)
-
+    plotSplinesTopos2D(cfg_eeg,resultSplines,'median',pathfig,[-.2  .2 .02],[-7 7],0,0)
+  plotSplinesTopos2D(cfg_eeg,resultSplines,'median',pathfig,[-.2  .2 .02],[-7 7],0,1)
+   plotSplinesTopos2D(cfg_eeg,resultSplines,'median',pathfig,[-.2  .2 .02],[-7 7],0,2)
 end
 
 % combine 2 splines
@@ -462,4 +460,3 @@ for ch = 1:length(chnstoPlot)
     tightfig
     doimage(gcf,['/Users/jossando/trabajo/E283/02_Planning/report'],'tiff',['Channs_' strjoin('_',chnstoPlot{ch})],'opengl',[2 2],1)
 end
-    

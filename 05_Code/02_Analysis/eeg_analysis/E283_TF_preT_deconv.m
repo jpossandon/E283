@@ -153,7 +153,7 @@ for tk = p.subj
     elseif any(strfind(model,'F_'))
         epochevents = struct_elim(epochevents,find(ismember(epochevents.trial,epochevents.trial(strcmp(epochevents.type,'fixpreT1onTarg')))),2);
     end
-    [EEG,winrej] = getDataDeconv(cfg_eeg,epochevents,250,1);
+    [EEG,winrej] = getDataDeconv(cfg_eeg,epochevents,500,1);
     mirindx         = mirrindex({EEG.chanlocs.labels},[cfg_eeg.analysisfolder '/01_Channels/mirror_chans']);
     
     if any(strfind(p.analysisname,'CI'))
